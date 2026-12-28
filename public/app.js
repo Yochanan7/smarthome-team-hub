@@ -698,47 +698,40 @@
     return appState.members.find(m => m.id === activeMemberId) || null;
   }
 
-  function cadFrame(title, subtitle, drawingNo, bodySvg) {
+  function lightWiringFrame(title, drawingNo, bodySvg) {
     return `
-      <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
+      <svg viewBox="0 0 720 400" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <pattern id="cadGrid" width="32" height="32" patternUnits="userSpaceOnUse">
-            <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(147,197,253,0.16)" stroke-width="0.9"/>
+          <pattern id="lightGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#e2e8f0" stroke-width="0.7"/>
           </pattern>
         </defs>
-        <rect width="640" height="360" fill="#103258"/>
-        <rect width="640" height="360" fill="url(#cadGrid)"/>
-        <!-- Outer CAD Border -->
-        <rect x="12" y="12" width="616" height="336" fill="none" stroke="#dbeafe" stroke-width="1.6"/>
-        <!-- Ruler ticks -->
-        <path d="M160 12v8 M320 12v8 M480 12v8 M160 340v8 M320 340v8 M480 340v8 M12 180h8 M620 180h8" stroke="#93c5fd" stroke-width="1.2"/>
-        <!-- Reusable ESP32 Board on Left -->
-        <g transform="translate(36, 86)">
-          <text x="58" y="-22" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700" font-family="sans-serif">ESP32</text>
-          <text x="58" y="-9" text-anchor="middle" fill="#bfdbfe" font-size="9" font-weight="600" font-family="sans-serif">MICROCONTROLLER</text>
-          <rect x="14" y="0" width="88" height="176" rx="7" fill="none" stroke="#ffffff" stroke-width="1.6"/>
-          <rect x="30" y="10" width="56" height="58" rx="3" fill="none" stroke="#bfdbfe" stroke-width="1.2"/>
-          <path d="M40 22 h8 v-6 h8 v6 h8 v-6 h8 v6" fill="none" stroke="#93c5fd" stroke-width="1.2"/>
-          <rect x="44" y="102" width="28" height="28" rx="2" fill="none" stroke="#bfdbfe" stroke-width="1.2"/>
-          <rect x="46" y="158" width="24" height="18" rx="2" fill="none" stroke="#ffffff" stroke-width="1.3"/>
-          <!-- Pin header dots -->
-          <g fill="none" stroke="#bfdbfe" stroke-width="1.1">
-            <circle cx="22" cy="24" r="3"/><circle cx="22" cy="40" r="3"/><circle cx="22" cy="56" r="3"/><circle cx="22" cy="72" r="3"/><circle cx="22" cy="88" r="3"/><circle cx="22" cy="104" r="3"/><circle cx="22" cy="120" r="3"/><circle cx="22" cy="136" r="3"/><circle cx="22" cy="152" r="3"/>
-            <circle cx="94" cy="24" r="3"/><circle cx="94" cy="40" r="3"/><circle cx="94" cy="56" r="3"/><circle cx="94" cy="72" r="3"/><circle cx="94" cy="88" r="3"/><circle cx="94" cy="104" r="3"/><circle cx="94" cy="120" r="3"/><circle cx="94" cy="136" r="3"/><circle cx="94" cy="152" r="3"/>
-          </g>
+        <rect width="720" height="400" fill="#ffffff"/>
+        <rect width="720" height="400" fill="url(#lightGrid)"/>
+        <!-- Top Clean Banner -->
+        <rect x="0" y="0" width="720" height="42" fill="#f8fafc"/>
+        <line x1="0" y1="42" x2="720" y2="42" stroke="#e2e8f0" stroke-width="1.2"/>
+        <text x="20" y="26" fill="#0f172a" font-size="14" font-weight="800" font-family="sans-serif">${title}</text>
+        <rect x="576" y="10" width="126" height="22" rx="11" fill="#eff6ff" stroke="#bfdbfe"/>
+        <text x="639" y="25" text-anchor="middle" fill="#1d4ed8" font-size="10.5" font-weight="700" font-family="monospace">${drawingNo}</text>
+        <!-- Reusable High-Contrast ESP32 on Left -->
+        <g transform="translate(24, 72)">
+          <rect x="0" y="0" width="144" height="264" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+          <rect x="26" y="14" width="92" height="54" rx="6" fill="#334155" stroke="#64748b" stroke-width="1.5"/>
+          <text x="72" y="38" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800" font-family="sans-serif">ESP32</text>
+          <text x="72" y="54" text-anchor="middle" fill="#93c5fd" font-size="9.5" font-weight="600" font-family="monospace">Wi-Fi Core</text>
+          <rect x="52" y="246" width="40" height="18" rx="4" fill="#94a3b8"/>
+          <text x="72" y="259" text-anchor="middle" fill="#0f172a" font-size="8.5" font-weight="700" font-family="monospace">USB</text>
         </g>
         ${bodySvg}
-        <!-- CAD Title Block -->
-        <g transform="translate(388, 286)">
-          <rect x="0" y="0" width="240" height="62" fill="#0d2847" stroke="#dbeafe" stroke-width="1.4"/>
-          <line x1="0" y1="36" x2="240" y2="36" stroke="#93c5fd" stroke-width="1"/>
-          <line x1="0" y1="49" x2="240" y2="49" stroke="#93c5fd" stroke-width="0.9"/>
-          <line x1="110" y1="49" x2="110" y2="62" stroke="#93c5fd" stroke-width="0.9"/>
-          <text x="120" y="15" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700" font-family="sans-serif">${title}</text>
-          <text x="120" y="29" text-anchor="middle" fill="#bfdbfe" font-size="8" font-family="sans-serif">WIRING DIAGRAM &amp; SCHEMATIC</text>
-          <text x="6" y="45" fill="#dbeafe" font-size="7.5" font-family="monospace">PROJECT: ${subtitle}</text>
-          <text x="6" y="58" fill="#bfdbfe" font-size="7.5" font-family="monospace">SCALE: NTS</text>
-          <text x="116" y="58" fill="#bfdbfe" font-size="7.5" font-family="monospace">DWG: ${drawingNo}</text>
+        <!-- Wire Color Legend Footer -->
+        <g transform="translate(20, 362)">
+          <rect x="0" y="0" width="680" height="28" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+          <circle cx="22" cy="14" r="5" fill="#dc2626"/><text x="33" y="18" fill="#334155" font-size="10.5" font-weight="700" font-family="sans-serif">5V / 3.3V Power</text>
+          <circle cx="152" cy="14" r="5" fill="#111827"/><text x="163" y="18" fill="#334155" font-size="10.5" font-weight="700" font-family="sans-serif">GND</text>
+          <circle cx="226" cy="14" r="5" fill="#eab308"/><text x="237" y="18" fill="#334155" font-size="10.5" font-weight="700" font-family="sans-serif">Sensor Input</text>
+          <circle cx="348" cy="14" r="5" fill="#16a34a"/><text x="359" y="18" fill="#334155" font-size="10.5" font-weight="700" font-family="sans-serif">Control Signal</text>
+          <circle cx="478" cy="14" r="5" fill="#f97316"/><text x="489" y="18" fill="#334155" font-size="10.5" font-weight="700" font-family="sans-serif">Actuator / Load</text>
         </g>
       </svg>
     `;
@@ -748,8 +741,7 @@
     john: {
       title: 'ESP32 Smart Light Automation System',
       owner: 'John Limbu',
-      scale: 'DRAWING NO: ESP32-SL-001',
-      image: '/images/bp-john.jpg',
+      scale: 'ESP32-SL-001',
       summary: 'HC-SR501 PIR motion sensor feeds GPIO 13 on ESP32; GPIO 26 drives the 5V Relay Module to switch the light/fan load automatically with phone override.',
       pins: [
         ['PIR Sensor (HC-SR501) OUT', 'GPIO 13'],
@@ -758,17 +750,68 @@
         ['VCC / GND', '5V (VIN) / GND']
       ],
       steps: [
-        'Wire HC-SR501 PIR sensor: VCC to 5V/VIN, GND to GND, and OUT signal (yellow) to ESP32 GPIO 13.',
-        'Wire 5V Relay Module: VCC (red) to 5V, GND (black) to GND, and IN control signal (green) to ESP32 GPIO 26.',
+        'Wire HC-SR501 PIR sensor: VCC (red) to 5V/VIN, GND (black) to GND, and OUT (yellow) to ESP32 GPIO 13.',
+        'Wire 5V Relay Module: VCC (red) to 5V, GND (black) to GND, and IN (green) to ESP32 GPIO 26.',
         'For safe college demo, connect a 5V/12V DC LED lamp or enclosed safety load across Relay COM and NO terminals.',
         'Upload ESP32 code: PIR HIGH turns relay ON, auto-OFF after 30s inactivity, with manual phone toggle.'
-      ]
+      ],
+      svg: lightWiringFrame('Smart Lighting & Fan — Wiring Diagram', 'ESP32-SL-001', `
+        <!-- ESP32 Right Pin Labels -->
+        <text x="158" y="160" text-anchor="end" fill="#fca5a5" font-size="10.5" font-weight="700" font-family="monospace">5V VIN ●</text>
+        <text x="158" y="188" text-anchor="end" fill="#cbd5e1" font-size="10.5" font-weight="700" font-family="monospace">GND ●</text>
+        <text x="158" y="226" text-anchor="end" fill="#fde047" font-size="10.5" font-weight="700" font-family="monospace">GPIO 13 ●</text>
+        <text x="158" y="264" text-anchor="end" fill="#86efac" font-size="10.5" font-weight="700" font-family="monospace">GPIO 26 ●</text>
+        <text x="158" y="294" text-anchor="end" fill="#93c5fd" font-size="10.5" font-weight="700" font-family="monospace">GPIO 27 ●</text>
+
+        <!-- PIR Motion Sensor Card (Green) -->
+        <rect x="242" y="64" width="186" height="106" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="2.2"/>
+        <text x="335" y="88" text-anchor="middle" fill="#065f46" font-size="12.5" font-weight="800" font-family="sans-serif">PIR SENSOR (HC-SR501)</text>
+        <circle cx="335" cy="126" r="24" fill="#ffffff" stroke="#10b981" stroke-width="2"/>
+        <circle cx="335" cy="126" r="12" fill="#d1fae5"/>
+        <text x="278" y="160" fill="#dc2626" font-size="9.5" font-weight="700" font-family="monospace">VCC</text>
+        <text x="324" y="160" fill="#ca8a04" font-size="9.5" font-weight="700" font-family="monospace">OUT</text>
+        <text x="372" y="160" fill="#111827" font-size="9.5" font-weight="700" font-family="monospace">GND</text>
+
+        <!-- 5V Relay Module Card (Blue) -->
+        <rect x="242" y="210" width="186" height="120" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2.2"/>
+        <text x="335" y="234" text-anchor="middle" fill="#1e3a8a" font-size="12.5" font-weight="800" font-family="sans-serif">5V RELAY MODULE</text>
+        <rect x="298" y="248" width="76" height="46" rx="6" fill="#2563eb"/>
+        <text x="336" y="276" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" font-family="sans-serif">RELAY</text>
+        <text x="252" y="264" fill="#dc2626" font-size="9.5" font-weight="700" font-family="monospace">VCC</text>
+        <text x="252" y="284" fill="#111827" font-size="9.5" font-weight="700" font-family="monospace">GND</text>
+        <text x="252" y="304" fill="#16a34a" font-size="9.5" font-weight="700" font-family="monospace">IN1</text>
+        <text x="416" y="264" text-anchor="end" fill="#ea580c" font-size="9.5" font-weight="700" font-family="monospace">COM</text>
+        <text x="416" y="294" text-anchor="end" fill="#ea580c" font-size="9.5" font-weight="700" font-family="monospace">NO</text>
+
+        <!-- Power + LED Light & Mini Fan Card (Amber) -->
+        <rect x="498" y="72" width="196" height="96" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="2.2"/>
+        <text x="596" y="98" text-anchor="middle" fill="#92400e" font-size="12" font-weight="800" font-family="sans-serif">POWER SUPPLY</text>
+        <text x="596" y="122" text-anchor="middle" fill="#b45309" font-size="11" font-weight="700" font-family="monospace">5V / 12V DC SAFE</text>
+        <text x="596" y="144" text-anchor="middle" fill="#78350f" font-size="9.5" font-family="sans-serif">(Use enclosed load for demo)</text>
+
+        <rect x="498" y="206" width="196" height="124" rx="12" fill="#fefce8" stroke="#eab308" stroke-width="2.2"/>
+        <text x="596" y="232" text-anchor="middle" fill="#854d0e" font-size="12.5" font-weight="800" font-family="sans-serif">LED BULB + 5V FAN</text>
+        <circle cx="556" cy="280" r="24" fill="#fef08a" stroke="#ca8a04" stroke-width="2.2"/>
+        <text x="556" y="284" text-anchor="middle" fill="#854d0e" font-size="10.5" font-weight="800" font-family="sans-serif">LED</text>
+        <rect x="610" y="256" width="48" height="48" rx="8" fill="#0ea5e9"/>
+        <text x="634" y="284" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" font-family="sans-serif">FAN</text>
+
+        <!-- Color-coded thick crisp wires -->
+        <path d="M168,156 H204 V142 H242" fill="none" stroke="#dc2626" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M204,156 V260 H242" fill="none" stroke="#dc2626" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M168,184 H216 V154 H242" fill="none" stroke="#111827" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M216,184 V280 H242" fill="none" stroke="#111827" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M168,222 H228 V170 H335" fill="none" stroke="#eab308" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M168,260 H192 V300 H242" fill="none" stroke="#16a34a" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M428,260 H464 V120 H498" fill="none" stroke="#f97316" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M428,290 H498" fill="none" stroke="#f97316" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M596,168 V206" fill="none" stroke="#2563eb" stroke-width="3.2" stroke-linecap="round"/>
+      `)
     },
     kristina: {
       title: 'ESP32 Smart Door Access & Security System',
       owner: 'Kristina Baskota',
-      scale: 'DRAWING NO: ESP32-SD-002',
-      image: '/images/bp-kristina.jpg',
+      scale: 'ESP32-SD-002',
       summary: '4x4 Matrix Keypad, RFID-RC522 reader, I2C 16x2 LCD, ESP32-CAM, SG90 door lock servo, and Red/Green LEDs + piezo buzzer with 3-fail lockout alert.',
       pins: [
         ['RFID-RC522 (SPI 3.3V)', 'SDA 5 · SCK 18 · MOSI 23 · MISO 19'],
@@ -781,12 +824,59 @@
         'Connect the 4x4 Matrix Keypad row/column bus and ESP32-CAM module for PIN + facial recognition.',
         'Connect SG90 door lock servo signal to PWM GPIO 13 (5V & GND) and wire Red/Green LEDs + piezo buzzer.',
         'Program 3-fail automatic lockout that triggers the alarm and sends a phone notification.'
-      ]
+      ],
+      svg: lightWiringFrame('Smart Door Security — Wiring Diagram', 'ESP32-SD-002', `
+        <text x="158" y="152" text-anchor="end" fill="#fca5a5" font-size="10" font-weight="700" font-family="monospace">3.3V / 5V ●</text>
+        <text x="158" y="182" text-anchor="end" fill="#fde047" font-size="10" font-weight="700" font-family="monospace">SPI (5/18/19/23) ●</text>
+        <text x="158" y="216" text-anchor="end" fill="#93c5fd" font-size="10" font-weight="700" font-family="monospace">I2C (21/22) ●</text>
+        <text x="158" y="250" text-anchor="end" fill="#c4b5fd" font-size="10" font-weight="700" font-family="monospace">KEYPAD BUS ●</text>
+        <text x="158" y="286" text-anchor="end" fill="#86efac" font-size="10" font-weight="700" font-family="monospace">SERVO IO 13 ●</text>
+
+        <!-- RFID-RC522 -->
+        <rect x="236" y="62" width="194" height="84" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2.2"/>
+        <text x="333" y="88" text-anchor="middle" fill="#1e3a8a" font-size="12" font-weight="800" font-family="sans-serif">RFID-RC522 READER</text>
+        <text x="333" y="110" text-anchor="middle" fill="#2563eb" font-size="10.5" font-weight="700" font-family="monospace">3.3V ONLY · SPI BUS</text>
+        <text x="333" y="130" text-anchor="middle" fill="#475569" font-size="9.5" font-family="sans-serif">Card &amp; Key Fob Access</text>
+
+        <!-- 4x4 Keypad + ESP32-CAM -->
+        <rect x="236" y="164" width="194" height="74" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.2"/>
+        <text x="333" y="190" text-anchor="middle" fill="#4c1d95" font-size="12" font-weight="800" font-family="sans-serif">4x4 MATRIX KEYPAD</text>
+        <text x="333" y="214" text-anchor="middle" fill="#6d28d9" font-size="10" font-weight="700" font-family="monospace">PIN Entry · 3-Fail Lockout</text>
+
+        <rect x="236" y="256" width="194" height="76" rx="12" fill="#f1f5f9" stroke="#475569" stroke-width="2.2"/>
+        <text x="333" y="282" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="800" font-family="sans-serif">ESP32-CAM (OV2640)</text>
+        <text x="333" y="306" text-anchor="middle" fill="#475569" font-size="10" font-weight="700" font-family="monospace">Facial Recognition (5V)</text>
+
+        <!-- 16x2 I2C LCD -->
+        <rect x="492" y="62" width="204" height="86" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2.2"/>
+        <text x="594" y="86" text-anchor="middle" fill="#065f46" font-size="12" font-weight="800" font-family="sans-serif">16x2 LCD DISPLAY (I2C)</text>
+        <rect x="514" y="98" width="160" height="34" rx="6" fill="#1d4ed8"/>
+        <text x="594" y="119" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700" font-family="monospace">ENTER PIN / CARD</text>
+
+        <!-- SG90 Servo Lock -->
+        <rect x="492" y="168" width="204" height="74" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="2.2"/>
+        <text x="594" y="194" text-anchor="middle" fill="#92400e" font-size="12" font-weight="800" font-family="sans-serif">SG90 DOOR LOCK SERVO</text>
+        <text x="594" y="218" text-anchor="middle" fill="#b45309" font-size="10.5" font-weight="700" font-family="monospace">PWM GPIO 13 · 0°–90°</text>
+
+        <!-- Red/Green LEDs + Buzzer -->
+        <rect x="492" y="260" width="204" height="72" rx="12" fill="#fef2f2" stroke="#ef4444" stroke-width="2.2"/>
+        <text x="594" y="284" text-anchor="middle" fill="#991b1b" font-size="11.5" font-weight="800" font-family="sans-serif">ALERT LEDs &amp; BUZZER</text>
+        <circle cx="534" cy="308" r="8" fill="#ef4444"/><text x="548" y="312" fill="#991b1b" font-size="9.5" font-weight="700" font-family="sans-serif">Denied</text>
+        <circle cx="604" cy="308" r="8" fill="#22c55e"/><text x="618" y="312" fill="#166534" font-size="9.5" font-weight="700" font-family="sans-serif">Granted</text>
+
+        <!-- Wires -->
+        <path d="M168,178 H202 V104 H236" fill="none" stroke="#eab308" stroke-width="3.2"/>
+        <path d="M168,212 H214 V154 H460 V104 H492" fill="none" stroke="#2563eb" stroke-width="3.2"/>
+        <path d="M168,246 H202 V200 H236" fill="none" stroke="#7c3aed" stroke-width="3.2"/>
+        <path d="M168,282 H214 V294 H236" fill="none" stroke="#16a34a" stroke-width="3.2"/>
+        <path d="M430,205 H492" fill="none" stroke="#f97316" stroke-width="3.2"/>
+        <path d="M430,296 H492" fill="none" stroke="#ef4444" stroke-width="2.8" stroke-dasharray="6 4"/>
+      `)
     },
     babin: {
       title: 'Automated Vehicle Gate Prototype',
       owner: 'Babin Maden',
-      scale: 'DRAWING NO: ESP32-AG-003',
+      scale: 'ESP32-AG-003',
       summary: 'HC-SR04 ultrasonic sensor detects approaching vehicles outside the gate, MG995 servo lifts/swings the gate arm, and IR sensor confirms clear exit before closing.',
       pins: [
         ['HC-SR04 TRIG / ECHO', 'GPIO 12 / GPIO 14'],
@@ -800,42 +890,52 @@
         'Mount the IR obstacle sensor just past the gate to detect when the car has safely cleared.',
         'Power MG995 directly from the 5V 2A adapter (share GND with ESP32) so the ESP32 never browns out.'
       ],
-      svg: cadFrame('ESP32 AUTOMATED GATE SYSTEM', 'VEHICLE SENSOR + MG995', 'ESP32-AG-003', `
+      svg: lightWiringFrame('Automated Vehicle Gate — Wiring Diagram', 'ESP32-AG-003', `
+        <text x="158" y="156" text-anchor="end" fill="#fde047" font-size="10.5" font-weight="700" font-family="monospace">TRIG IO 12 ●</text>
+        <text x="158" y="186" text-anchor="end" fill="#fde047" font-size="10.5" font-weight="700" font-family="monospace">ECHO IO 14 ●</text>
+        <text x="158" y="226" text-anchor="end" fill="#86efac" font-size="10.5" font-weight="700" font-family="monospace">IR IO 33 ●</text>
+        <text x="158" y="266" text-anchor="end" fill="#fdba74" font-size="10.5" font-weight="700" font-family="monospace">SERVO IO 25 ●</text>
+        <text x="158" y="300" text-anchor="end" fill="#cbd5e1" font-size="10.5" font-weight="700" font-family="monospace">COMMON GND ●</text>
+
         <!-- HC-SR04 -->
-        <rect x="218" y="42" width="136" height="72" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
-        <text x="286" y="34" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="sans-serif">HC-SR04 ULTRASONIC</text>
-        <circle cx="256" cy="78" r="20" fill="none" stroke="#bfdbfe" stroke-width="1.5"/>
-        <circle cx="316" cy="78" r="20" fill="none" stroke="#bfdbfe" stroke-width="1.5"/>
-        <!-- IR Sensor -->
-        <rect x="218" y="158" width="136" height="68" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
-        <text x="286" y="150" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="sans-serif">IR SAFETY SENSOR</text>
-        <circle cx="264" cy="188" r="9" fill="none" stroke="#93c5fd" stroke-width="1.5"/>
-        <circle cx="308" cy="188" r="9" fill="none" stroke="#ffffff" stroke-width="1.5"/>
-        <text x="286" y="216" text-anchor="middle" fill="#bfdbfe" font-size="8" font-family="monospace">OUT -> GPIO 33</text>
-        <!-- MG995 Servo & Gate Arm -->
-        <rect x="424" y="54" width="166" height="96" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
-        <text x="507" y="44" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="sans-serif">MG995 GATE SERVO</text>
-        <rect x="442" y="76" width="56" height="54" rx="3" fill="none" stroke="#bfdbfe" stroke-width="1.4"/>
-        <line x1="498" y1="103" x2="576" y2="74" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
-        <text x="540" y="128" text-anchor="middle" fill="#fcd34d" font-size="8" font-family="monospace">GATE ARM 0°–90°</text>
+        <rect x="242" y="68" width="194" height="106" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2.2"/>
+        <text x="339" y="94" text-anchor="middle" fill="#1e3a8a" font-size="12" font-weight="800" font-family="sans-serif">HC-SR04 ULTRASONIC</text>
+        <circle cx="304" cy="132" r="22" fill="#ffffff" stroke="#2563eb" stroke-width="2.2"/>
+        <circle cx="374" cy="132" r="22" fill="#ffffff" stroke="#2563eb" stroke-width="2.2"/>
+        <text x="339" y="166" text-anchor="middle" fill="#1d4ed8" font-size="9.5" font-weight="700" font-family="monospace">Triggers when car &lt; 15 cm</text>
+
+        <!-- IR Exit Sensor -->
+        <rect x="242" y="210" width="194" height="114" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2.2"/>
+        <text x="339" y="238" text-anchor="middle" fill="#166534" font-size="12" font-weight="800" font-family="sans-serif">IR SAFETY SENSOR</text>
+        <text x="339" y="266" text-anchor="middle" fill="#15803d" font-size="10.5" font-weight="700" font-family="monospace">OUT → GPIO 33</text>
+        <text x="339" y="294" text-anchor="middle" fill="#475569" font-size="9.5" font-family="sans-serif">Prevents closing on vehicle</text>
+
+        <!-- MG995 Gate Servo -->
+        <rect x="498" y="68" width="196" height="116" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="2.2"/>
+        <text x="596" y="96" text-anchor="middle" fill="#92400e" font-size="12.5" font-weight="800" font-family="sans-serif">MG995 GATE SERVO</text>
+        <line x1="538" y1="142" x2="656" y2="118" stroke="#ef4444" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="538" cy="142" r="8" fill="#0f172a"/>
+        <text x="596" y="170" text-anchor="middle" fill="#b45309" font-size="10" font-weight="700" font-family="monospace">PWM GPIO 25 (0°–90°)</text>
+
         <!-- 5V 2A Power -->
-        <rect x="424" y="182" width="166" height="66" rx="4" fill="none" stroke="#4ade80" stroke-width="1.5"/>
-        <text x="507" y="174" text-anchor="middle" fill="#86efac" font-size="9.5" font-weight="700" font-family="sans-serif">5V 2A EXTERNAL SUPPLY</text>
-        <text x="507" y="210" text-anchor="middle" fill="#bbf7d0" font-size="8.5" font-family="monospace">DEDICATED SERVO PWR</text>
-        <text x="507" y="226" text-anchor="middle" fill="#86efac" font-size="8" font-family="monospace">+ COMMON GND TO ESP32</text>
+        <rect x="498" y="216" width="196" height="108" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2.2"/>
+        <text x="596" y="246" text-anchor="middle" fill="#065f46" font-size="12" font-weight="800" font-family="sans-serif">5V 2A ADAPTER</text>
+        <text x="596" y="274" text-anchor="middle" fill="#047857" font-size="10.5" font-weight="700" font-family="monospace">Dedicated Servo Power</text>
+        <text x="596" y="298" text-anchor="middle" fill="#065f46" font-size="9.5" font-family="sans-serif">Share GND with ESP32</text>
+
         <!-- Wires -->
-        <path d="M130 110 H176 V64 H218" fill="none" stroke="#ef4444" stroke-width="2.2"/>
-        <path d="M130 126 H184 V84 H218" fill="none" stroke="#facc15" stroke-width="2.2"/>
-        <path d="M130 192 H218" fill="none" stroke="#22c55e" stroke-width="2.2"/>
-        <path d="M130 158 H392 V102 H424" fill="none" stroke="#f97316" stroke-width="2.2"/>
-        <path d="M507 182 V150" fill="none" stroke="#ef4444" stroke-width="2.2"/>
-        <text x="160" y="256" fill="#facc15" font-size="8.5" font-family="monospace">TRIG 12 · ECHO 14 · SERVO 25</text>
+        <path d="M168,152 H204 V114 H242" fill="none" stroke="#eab308" stroke-width="3.2"/>
+        <path d="M168,182 H214 V134 H242" fill="none" stroke="#eab308" stroke-width="3.2"/>
+        <path d="M168,222 H204 V266 H242" fill="none" stroke="#16a34a" stroke-width="3.2"/>
+        <path d="M168,262 H224 V194 H466 V126 H498" fill="none" stroke="#f97316" stroke-width="3.4"/>
+        <path d="M596,216 V184" fill="none" stroke="#dc2626" stroke-width="3.4"/>
+        <path d="M168,296 H498" fill="none" stroke="#111827" stroke-width="3"/>
       `)
     },
     manita: {
       title: 'Electricity Monitoring Prototype',
       owner: 'Manita Dhakal',
-      scale: 'DRAWING NO: ESP32-EM-004',
+      scale: 'ESP32-EM-004',
       summary: 'Measures live voltage (ZMPT101B) and current (ACS712) on a test load, calculates real-time watts & estimated Nepal (NEA) monthly bill, with overload relay cutoff.',
       pins: [
         ['ZMPT101B Voltage OUT', 'GPIO 34 (ADC1)'],
@@ -849,41 +949,48 @@
         'Read ADC samples on ESP32 GPIO 34 & 35 to compute RMS Voltage, RMS Current, Watts (V × I), and kWh.',
         'Apply NEA energy slab tariff in code to show estimated monthly NPR bill + trigger phone alert & relay cutoff if limit is breached.'
       ],
-      svg: cadFrame('ESP32 ELECTRICITY MONITOR', 'ZMPT101B + ACS712 + NEA', 'ESP32-EM-004', `
+      svg: lightWiringFrame('Electricity Monitoring — Wiring Diagram', 'ESP32-EM-004', `
+        <text x="158" y="160" text-anchor="end" fill="#fde047" font-size="10.5" font-weight="700" font-family="monospace">ADC IO 34 ●</text>
+        <text x="158" y="210" text-anchor="end" fill="#86efac" font-size="10.5" font-weight="700" font-family="monospace">ADC IO 35 ●</text>
+        <text x="158" y="264" text-anchor="end" fill="#fdba74" font-size="10.5" font-weight="700" font-family="monospace">RELAY IO 32 ●</text>
+        <text x="158" y="302" text-anchor="end" fill="#fca5a5" font-size="10.5" font-weight="700" font-family="monospace">5V / GND ●</text>
+
         <!-- ZMPT101B -->
-        <rect x="218" y="42" width="142" height="72" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
-        <text x="289" y="34" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="sans-serif">ZMPT101B VOLTAGE</text>
-        <rect x="234" y="56" width="40" height="40" fill="none" stroke="#93c5fd" stroke-width="1.3"/>
-        <text x="318" y="76" text-anchor="middle" fill="#fde047" font-size="8.5" font-family="monospace">OUT -> IO34</text>
-        <text x="318" y="92" text-anchor="middle" fill="#bfdbfe" font-size="8" font-family="monospace">ADC1 CH6</text>
+        <rect x="242" y="68" width="194" height="104" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2.2"/>
+        <text x="339" y="98" text-anchor="middle" fill="#1e3a8a" font-size="12.5" font-weight="800" font-family="sans-serif">ZMPT101B SENSOR</text>
+        <text x="339" y="124" text-anchor="middle" fill="#2563eb" font-size="11" font-weight="700" font-family="monospace">Voltage → GPIO 34</text>
+        <text x="339" y="148" text-anchor="middle" fill="#475569" font-size="9.5" font-family="sans-serif">Measures Live RMS Voltage</text>
+
         <!-- ACS712 -->
-        <rect x="218" y="148" width="142" height="72" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
-        <text x="289" y="140" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="sans-serif">ACS712 20A CURRENT</text>
-        <rect x="234" y="164" width="32" height="40" fill="none" stroke="#4ade80" stroke-width="1.3"/>
-        <text x="314" y="182" text-anchor="middle" fill="#22c55e" font-size="8.5" font-family="monospace">OUT -> IO35</text>
-        <text x="314" y="198" text-anchor="middle" fill="#bfdbfe" font-size="8" font-family="monospace">ADC1 CH7</text>
-        <!-- 1-CH Cutoff Relay + Load -->
-        <rect x="424" y="54" width="166" height="82" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
-        <text x="507" y="44" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="sans-serif">1-CH CUTOFF RELAY</text>
-        <rect x="444" y="72" width="60" height="46" fill="none" stroke="#bfdbfe" stroke-width="1.3"/>
-        <text x="546" y="92" text-anchor="middle" fill="#f97316" font-size="8.5" font-family="monospace">OVERLOAD</text>
-        <text x="546" y="106" text-anchor="middle" fill="#fcd34d" font-size="8" font-family="monospace">AUTO-CUT</text>
-        <!-- Insulated Load Box -->
-        <rect x="424" y="168" width="166" height="76" rx="4" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5 3"/>
-        <text x="507" y="196" text-anchor="middle" fill="#fde68a" font-size="9.5" font-weight="700" font-family="sans-serif">ENCLOSED TEST LOAD</text>
-        <text x="507" y="214" text-anchor="middle" fill="#bfdbfe" font-size="8" font-family="monospace">P = V × I · NEA NPR BILL</text>
-        <text x="507" y="230" text-anchor="middle" fill="#fca5a5" font-size="7.5" font-family="monospace">SAFETY ENCLOSURE REQ.</text>
+        <rect x="242" y="206" width="194" height="118" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2.2"/>
+        <text x="339" y="236" text-anchor="middle" fill="#166534" font-size="12.5" font-weight="800" font-family="sans-serif">ACS712 (20A)</text>
+        <text x="339" y="264" text-anchor="middle" fill="#15803d" font-size="11" font-weight="700" font-family="monospace">Current → GPIO 35</text>
+        <text x="339" y="292" text-anchor="middle" fill="#475569" font-size="9.5" font-family="sans-serif">Wired in Series with Load</text>
+
+        <!-- 1-CH Cutoff Relay -->
+        <rect x="498" y="68" width="196" height="104" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.2"/>
+        <text x="596" y="98" text-anchor="middle" fill="#991b1b" font-size="12.5" font-weight="800" font-family="sans-serif">1-CH CUTOFF RELAY</text>
+        <text x="596" y="124" text-anchor="middle" fill="#dc2626" font-size="10.5" font-weight="700" font-family="monospace">GPIO 32 · Auto Cutoff</text>
+        <text x="596" y="148" text-anchor="middle" fill="#7f1d1d" font-size="9.5" font-family="sans-serif">Trips when limit exceeded</text>
+
+        <!-- NEA Bill & Safety Box -->
+        <rect x="498" y="206" width="196" height="118" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="2.2"/>
+        <text x="596" y="234" text-anchor="middle" fill="#92400e" font-size="12" font-weight="800" font-family="sans-serif">ENCLOSED TEST LOAD</text>
+        <text x="596" y="262" text-anchor="middle" fill="#b45309" font-size="11" font-weight="700" font-family="monospace">P = V × I · NEA Rs.</text>
+        <text x="596" y="292" text-anchor="middle" fill="#b91c1c" font-size="9.5" font-weight="700" font-family="sans-serif">Insulated Box Required!</text>
+
         <!-- Wires -->
-        <path d="M130 110 H176 V76 H218" fill="none" stroke="#facc15" stroke-width="2.2"/>
-        <path d="M130 142 H176 V184 H218" fill="none" stroke="#22c55e" stroke-width="2.2"/>
-        <path d="M130 174 H196 V95 H424" fill="none" stroke="#f97316" stroke-width="2.2"/>
-        <path d="M507 136 V168" fill="none" stroke="#f59e0b" stroke-width="2.2"/>
+        <path d="M168,156 H206 V120 H242" fill="none" stroke="#eab308" stroke-width="3.4"/>
+        <path d="M168,206 H206 V264 H242" fill="none" stroke="#16a34a" stroke-width="3.4"/>
+        <path d="M168,260 H224 V190 H466 V120 H498" fill="none" stroke="#f97316" stroke-width="3.4"/>
+        <path d="M596,172 V206" fill="none" stroke="#dc2626" stroke-width="3.4"/>
+        <path d="M436,264 H498" fill="none" stroke="#2563eb" stroke-width="3.2"/>
       `)
     },
     yujal: {
       title: 'Fire & Smoke Detection Prototype',
       owner: 'Yujal Poudel',
-      scale: 'DRAWING NO: ESP32-FD-005',
+      scale: 'ESP32-FD-005',
       summary: 'Ceiling-mounted MQ-2 sensor detects smoke/LPG gas, triggers loud 5V buzzer + red warning LED, sends mobile fire alert, and signals Smart Door to unlock for safe exit.',
       pins: [
         ['MQ-2 Smoke Sensor AO', 'GPIO 36 (VP / ADC)'],
@@ -897,37 +1004,45 @@
         'Wire Active 5V Buzzer + Red/Green LEDs (with 220Ω resistors) and connect 9V battery backup.',
         'Code emergency link: when smoke > threshold → Sound buzzer, flash Red LED, alert phone, and trigger door unlock + lights ON.'
       ],
-      svg: cadFrame('ESP32 FIRE & SMOKE ALARM', 'MQ-2 + BUZZER + SAFE EXIT', 'ESP32-FD-005', `
+      svg: lightWiringFrame('Fire & Smoke Detection — Wiring Diagram', 'ESP32-FD-005', `
+        <text x="158" y="156" text-anchor="end" fill="#fde047" font-size="10.5" font-weight="700" font-family="monospace">ADC IO 36 ●</text>
+        <text x="158" y="198" text-anchor="end" fill="#fca5a5" font-size="10.5" font-weight="700" font-family="monospace">BUZZ IO 16 ●</text>
+        <text x="158" y="236" text-anchor="end" fill="#fca5a5" font-size="10.5" font-weight="700" font-family="monospace">RED IO 17 ●</text>
+        <text x="158" y="274" text-anchor="end" fill="#86efac" font-size="10.5" font-weight="700" font-family="monospace">GRN IO 4 ●</text>
+        <text x="158" y="308" text-anchor="end" fill="#cbd5e1" font-size="10.5" font-weight="700" font-family="monospace">5V / GND ●</text>
+
         <!-- MQ-2 Sensor -->
-        <rect x="218" y="42" width="136" height="84" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
-        <text x="286" y="34" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="sans-serif">MQ-2 SMOKE SENSOR</text>
-        <circle cx="286" cy="84" r="26" fill="none" stroke="#bfdbfe" stroke-width="1.6"/>
-        <circle cx="286" cy="84" r="16" fill="none" stroke="#93c5fd" stroke-width="1.2" stroke-dasharray="3 2"/>
-        <!-- 9V Backup -->
-        <rect x="218" y="164" width="136" height="66" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
-        <text x="286" y="156" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700" font-family="sans-serif">9V BACKUP BATTERY</text>
-        <text x="286" y="198" text-anchor="middle" fill="#fde047" font-size="10" font-weight="700" font-family="monospace">9V DC BACKUP</text>
-        <text x="286" y="214" text-anchor="middle" fill="#bfdbfe" font-size="8" font-family="monospace">FAIL-SAFE POWER</text>
-        <!-- Buzzer + LEDs -->
-        <rect x="424" y="48" width="166" height="92" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
-        <text x="507" y="38" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="sans-serif">5V BUZZER + WARNING LEDS</text>
-        <circle cx="466" cy="94" r="20" fill="none" stroke="#f87171" stroke-width="1.8"/>
-        <text x="466" y="97" text-anchor="middle" fill="#fecaca" font-size="8" font-family="monospace">BUZZ</text>
-        <circle cx="526" cy="80" r="9" fill="none" stroke="#ef4444" stroke-width="2"/>
-        <text x="558" y="83" fill="#fca5a5" font-size="8" font-family="monospace">RED IO17</text>
-        <circle cx="526" cy="110" r="9" fill="none" stroke="#22c55e" stroke-width="2"/>
-        <text x="558" y="113" fill="#86efac" font-size="8" font-family="monospace">GRN IO4</text>
-        <!-- Emergency Link -->
-        <rect x="424" y="172" width="166" height="72" rx="4" fill="none" stroke="#f87171" stroke-width="1.5" stroke-dasharray="5 3"/>
-        <text x="507" y="198" text-anchor="middle" fill="#fecaca" font-size="9.5" font-weight="700" font-family="sans-serif">EMERGENCY EGRESS LINK</text>
-        <text x="507" y="216" text-anchor="middle" fill="#bfdbfe" font-size="8" font-family="monospace">PHONE ALERT + UNLOCK DOOR</text>
-        <text x="507" y="230" text-anchor="middle" fill="#bfdbfe" font-size="8" font-family="monospace">+ TURN LIGHTS ON</text>
+        <rect x="242" y="68" width="194" height="114" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2.2"/>
+        <text x="339" y="96" text-anchor="middle" fill="#1e3a8a" font-size="12.5" font-weight="800" font-family="sans-serif">MQ-2 SMOKE SENSOR</text>
+        <circle cx="339" cy="136" r="24" fill="#cbd5e1" stroke="#475569" stroke-width="2.2"/>
+        <text x="339" y="140" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="800" font-family="monospace">MQ-2</text>
+
+        <!-- 9V Backup Battery -->
+        <rect x="242" y="216" width="194" height="108" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="2.2"/>
+        <text x="339" y="246" text-anchor="middle" fill="#92400e" font-size="12" font-weight="800" font-family="sans-serif">9V BACKUP BATTERY</text>
+        <text x="339" y="274" text-anchor="middle" fill="#b45309" font-size="10.5" font-weight="700" font-family="monospace">Fail-Safe Alarm Power</text>
+        <text x="339" y="298" text-anchor="middle" fill="#78350f" font-size="9.5" font-family="sans-serif">Works even if mains fail</text>
+
+        <!-- Buzzer + Warning LEDs -->
+        <rect x="498" y="68" width="196" height="122" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.2"/>
+        <text x="596" y="94" text-anchor="middle" fill="#991b1b" font-size="12" font-weight="800" font-family="sans-serif">5V BUZZER &amp; LEDs</text>
+        <circle cx="542" cy="140" r="22" fill="#0f172a" stroke="#ef4444" stroke-width="2.5"/>
+        <text x="542" y="144" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800" font-family="sans-serif">BUZZ</text>
+        <circle cx="606" cy="126" r="10" fill="#ef4444"/><text x="624" y="130" fill="#991b1b" font-size="10" font-weight="700" font-family="monospace">IO17</text>
+        <circle cx="606" cy="158" r="10" fill="#22c55e"/><text x="624" y="162" fill="#166534" font-size="10" font-weight="700" font-family="monospace">IO4</text>
+
+        <!-- Emergency Egress -->
+        <rect x="498" y="216" width="196" height="108" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2.2"/>
+        <text x="596" y="244" text-anchor="middle" fill="#065f46" font-size="11.5" font-weight="800" font-family="sans-serif">EMERGENCY SAFE EXIT</text>
+        <text x="596" y="270" text-anchor="middle" fill="#047857" font-size="10" font-weight="700" font-family="sans-serif">• Sends Phone Fire Alert</text>
+        <text x="596" y="290" text-anchor="middle" fill="#047857" font-size="10" font-weight="700" font-family="sans-serif">• Unlocks Door &amp; Lights ON</text>
+
         <!-- Wires -->
-        <path d="M130 110 H176 V70 H218" fill="none" stroke="#ef4444" stroke-width="2.2"/>
-        <path d="M130 126 H184 V94 H218" fill="none" stroke="#facc15" stroke-width="2.2"/>
-        <path d="M130 158 H392 V94 H424" fill="none" stroke="#22c55e" stroke-width="2.2"/>
-        <path d="M507 140 V172" fill="none" stroke="#f87171" stroke-width="2" stroke-dasharray="4 3"/>
-        <text x="160" y="256" fill="#facc15" font-size="8.5" font-family="monospace">MQ-2 AO -> GPIO 36 · BUZZER -> IO16</text>
+        <path d="M168,152 H204 V124 H242" fill="none" stroke="#eab308" stroke-width="3.4"/>
+        <path d="M168,194 H466 V126 H498" fill="none" stroke="#dc2626" stroke-width="3.2"/>
+        <path d="M168,232 H214 V200 H476 V146 H498" fill="none" stroke="#f97316" stroke-width="3"/>
+        <path d="M168,270 H224 V208 H484 V162 H498" fill="none" stroke="#16a34a" stroke-width="3"/>
+        <path d="M596,190 V216" fill="none" stroke="#059669" stroke-width="2.8" stroke-dasharray="6 4"/>
       `)
     }
   };
