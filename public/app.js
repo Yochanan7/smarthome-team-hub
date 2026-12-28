@@ -23,13 +23,29 @@
   const blueprintView = document.getElementById('blueprintView');
   const deadlinesView = document.getElementById('deadlinesView');
   const bpMemberTabs = document.getElementById('bpMemberTabs');
-  const bpContent = document.getElementById('bpContent');
-  const finalModelTitle = document.getElementById('finalModelTitle');
+  const bpBlueprintSlot = document.getElementById('bpBlueprintSlot');
+  const bpEquipSlot = document.getElementById('bpEquipSlot');
+  const accSimSub = document.getElementById('accSimSub');
+  const accBpSub = document.getElementById('accBpSub');
+  const accBpBadge = document.getElementById('accBpBadge');
+  const accEquipSub = document.getElementById('accEquipSub');
+  const accEquipBadge = document.getElementById('accEquipBadge');
   const simStage = document.getElementById('simStage');
   const simControls = document.getElementById('simControls');
   const simStatus = document.getElementById('simStatus');
   const btnModelFull = document.getElementById('btnModelFull');
   const btnModelSub = document.getElementById('btnModelSub');
+
+  // Wire the 3 minimalist dropdown buttons (Simulation, Blueprint, Equipment)
+  document.querySelectorAll('.acc-trigger').forEach(trigger => {
+    trigger.addEventListener('click', () => {
+      const card = trigger.closest('.acc-card');
+      const body = card.querySelector('.acc-body');
+      const isOpen = card.classList.toggle('open');
+      body.classList.toggle('hidden', !isOpen);
+      trigger.setAttribute('aria-expanded', String(isOpen));
+    });
+  });
 
   const REAL_MODELS = {
     all: { label: 'Full House', title: 'Complete 5-Subsystem Smart Home Simulation' },
@@ -65,7 +81,7 @@
     btnModelSub.textContent = REAL_MODELS[subKey].label;
     btnModelFull.classList.toggle('active', realModelMode === 'all');
     btnModelSub.classList.toggle('active', realModelMode === 'sub');
-    finalModelTitle.textContent = REAL_MODELS[mode].title;
+    accSimSub.textContent = REAL_MODELS[mode].title;
 
     simStatus.className = 'sim-status';
 
@@ -982,35 +998,18 @@
       });
     });
 
-    bpContent.innerHTML = `
+    accBpSub.textContent = `${bp.owner} • ${bp.title}`;
+    accBpBadge.textContent = bp.scale.replace(/^DRAWING NO:\s*/i, '');
+    accEquipSub.textContent = `${items.length} items needed for ${bp.owner}`;
+    accEquipBadge.textContent = formatNPR(equipSubtotal);
+
+    bpBlueprintSlot.innerHTML = `
       <div id="bpCanvasCard" class="bp-canvas-card" title="Tap to zoom blueprint">
         <div class="bp-canvas-label">
           <span>${escapeHtml(bp.scale)}</span>
           <span class="bp-zoom-hint">Tap to zoom</span>
         </div>
         ${bp.image ? `<img src="${bp.image}" alt="${escapeHtml(bp.title)}" />` : bp.svg}
-      </div>
-
-      <div class="bp-section-card">
-        <div class="bp-section-title">Equipment Needed &amp; Estimated Cost (NPR)</div>
-        ${items.map(item => `
-          <div class="bp-equip-row">
-            <div class="bp-equip-left">
-              <button type="button" class="item-thumb-btn bp-equip-thumb" data-item-id="${item.id}" title="Tap to view photo">
-                <img src="${getItemImageUrl(item)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.onerror=null;this.src='/images/default.svg';" />
-              </button>
-              <div style="min-width:0;">
-                <div class="row-title">${escapeHtml(item.name)}</div>
-                ${item.note ? `<div class="row-note">${escapeHtml(item.note)}</div>` : ''}
-              </div>
-            </div>
-            <div class="bp-equip-price">${formatNPR(item.price)}</div>
-          </div>
-        `).join('')}
-        <div class="bp-equip-total">
-          <span>Subsystem Equipment Total (${items.length} items)</span>
-          <span>${formatNPR(equipSubtotal)}</span>
-        </div>
       </div>
 
       <div class="bp-section-card">
@@ -1036,7 +1035,28 @@
       </div>
     `;
 
-    bpContent.querySelectorAll('.bp-equip-thumb').forEach(btn => {
+    bpEquipSlot.innerHTML = `
+      ${items.map(item => `
+        <div class="bp-equip-row">
+          <div class="bp-equip-left">
+            <button type="button" class="item-thumb-btn bp-equip-thumb" data-item-id="${item.id}" title="Tap to view photo">
+              <img src="${getItemImageUrl(item)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.onerror=null;this.src='/images/default.svg';" />
+            </button>
+            <div style="min-width:0;">
+              <div class="row-title">${escapeHtml(item.name)}</div>
+              ${item.note ? `<div class="row-note">${escapeHtml(item.note)}</div>` : ''}
+            </div>
+          </div>
+          <div class="bp-equip-price">${formatNPR(item.price)}</div>
+        </div>
+      `).join('')}
+      <div class="bp-equip-total">
+        <span>Subsystem Total (${items.length} items)</span>
+        <span>${formatNPR(equipSubtotal)}</span>
+      </div>
+    `;
+
+    bpEquipSlot.querySelectorAll('.bp-equip-thumb').forEach(btn => {
       btn.addEventListener('click', () => {
         const item = items.find(i => i.id === btn.dataset.itemId);
         if (!item) return;

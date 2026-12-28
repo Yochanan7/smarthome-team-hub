@@ -1738,6 +1738,101 @@ input:focus, select:focus {
     top: 86px;
   }
 
+/* Minimalist 3-Button Blueprint Accordion */
+.bp-accordion-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.acc-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.acc-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 16px;
+  min-height: 60px;
+  background: var(--bg);
+  border: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.acc-trigger:hover {
+  background: var(--bg-subtle);
+}
+
+.acc-left {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.acc-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.acc-sub {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+.acc-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.acc-badge {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.acc-chevron {
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+}
+
+.acc-card.open .acc-chevron {
+  transform: rotate(180deg);
+}
+
+.acc-body {
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.acc-inner-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+}
+
 .dl-minimal-wrap {
   display: flex;
   flex-direction: column;
