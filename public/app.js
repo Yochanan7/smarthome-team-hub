@@ -24,6 +24,7 @@
   const deadlinesView = document.getElementById('deadlinesView');
   const bpMemberTabs = document.getElementById('bpMemberTabs');
   const bpContent = document.getElementById('bpContent');
+  const finalModelCard = document.getElementById('finalModelCard');
 
   const nextDeadlineTitle = document.getElementById('nextDeadlineTitle');
   const nextDeadlineWeight = document.getElementById('nextDeadlineWeight');
@@ -986,6 +987,14 @@
   navHome.addEventListener('click', () => setView('home'));
   navBlueprint.addEventListener('click', () => setView('blueprint'));
   navDeadlines.addEventListener('click', () => setView('deadlines'));
+
+  finalModelCard.addEventListener('click', () => {
+    photoModalTitle.textContent = 'Final Smart Home Prototype Model';
+    photoModalImg.src = '/images/final-model.svg';
+    photoModalNote.textContent = 'Complete 5-subsystem tabletop exhibition build';
+    photoModalPrice.textContent = '';
+    photoModal.classList.remove('hidden');
+  });
 
   closeEditDeadlineBtn.addEventListener('click', () => editDeadlineModal.classList.add('hidden'));
   editDeadlineModal.addEventListener('click', e => {
