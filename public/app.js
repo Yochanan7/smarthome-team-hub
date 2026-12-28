@@ -25,61 +25,400 @@
   const bpMemberTabs = document.getElementById('bpMemberTabs');
   const bpContent = document.getElementById('bpContent');
   const finalModelTitle = document.getElementById('finalModelTitle');
-  const finalModelImg = document.getElementById('finalModelImg');
+  const simStage = document.getElementById('simStage');
+  const simControls = document.getElementById('simControls');
+  const simStatus = document.getElementById('simStatus');
   const btnModelFull = document.getElementById('btnModelFull');
   const btnModelSub = document.getElementById('btnModelSub');
-  const finalModelZoomBtn = document.getElementById('finalModelZoomBtn');
 
   const REAL_MODELS = {
-    all: {
-      label: 'Full House',
-      title: 'Complete 5-Subsystem Smart Home Tabletop Build',
-      img: '/images/final-model.svg',
-      note: 'Complete 5-subsystem tabletop exhibition build'
-    },
-    john: {
-      label: 'Smart Lighting',
-      title: 'Smart Lighting & Fan — Real-Life Room Model',
-      img: '/images/model-lighting.svg',
-      note: 'John Limbu • PIR Sensor + 5V Relay + LED & Mini Fan'
-    },
-    kristina: {
-      label: 'Smart Door',
-      title: 'Smart Door Security — Real-Life Entrance Model',
-      img: '/images/model-door.svg',
-      note: 'Kristina Baskota • 4x4 Keypad + RFID + LCD + ESP32-CAM + SG90'
-    },
-    babin: {
-      label: 'Automated Gate',
-      title: 'Automated Vehicle Gate — Real-Life Driveway Model',
-      img: '/images/model-gate.svg',
-      note: 'Babin Maden • HC-SR04 + MG995 Gate Arm + IR Exit Safety'
-    },
-    manita: {
-      label: 'Electricity Monitor',
-      title: 'Electricity Monitoring — Real-Life Power Box Model',
-      img: '/images/model-power.svg',
-      note: 'Manita Dhakal • Insulated ZMPT101B + ACS712 + NEA Bill'
-    },
-    yujal: {
-      label: 'Fire Detection',
-      title: 'Fire & Smoke Detection — Real-Life Kitchen Model',
-      img: '/images/model-fire.svg',
-      note: 'Yujal Poudel • Ceiling MQ-2 + Buzzer + LEDs + 9V Backup'
-    }
+    all: { label: 'Full House', title: 'Complete 5-Subsystem Smart Home Simulation' },
+    john: { label: 'Smart Lighting', title: 'Smart Lighting & Fan — Live Room Simulation' },
+    kristina: { label: 'Smart Door', title: 'Smart Door Security — Live Lock Simulation' },
+    babin: { label: 'Automated Gate', title: 'Automated Vehicle Gate — Live Driveway Simulation' },
+    manita: { label: 'Electricity Monitor', title: 'Electricity Monitor — Live NEA Bill Simulation' },
+    yujal: { label: 'Fire Detection', title: 'Fire & Smoke Detection — Live Kitchen Simulation' }
   };
   let realModelMode = 'all'; // 'all' | 'sub'
 
-  function syncRealModelUI() {
-    const subKey = REAL_MODELS[activeBlueprintId] ? activeBlueprintId : 'john';
-    const subModel = REAL_MODELS[subKey];
-    const active = realModelMode === 'sub' ? subModel : REAL_MODELS.all;
+  const simState = {
+    motion: false,
+    manualLight: false,
+    doorUnlocked: false,
+    doorFails: 0,
+    doorMsg: 'ENTER PIN / CARD',
+    gateCarIn: false,
+    powerWatts: 420,
+    fireActive: false
+  };
 
-    btnModelSub.textContent = subModel.label;
+  function calcNEABill(watts) {
+    // Approximate monthly kWh assuming ~6 hrs/day equivalent load & Nepal NEA slab (~Rs. 9.5/unit + base Rs. 100)
+    const monthlyKwh = (watts / 1000) * 6 * 30;
+    return Math.round(100 + monthlyKwh * 9.5);
+  }
+
+  function renderSimulation() {
+    const subKey = REAL_MODELS[activeBlueprintId] ? activeBlueprintId : 'john';
+    const mode = realModelMode === 'sub' ? subKey : 'all';
+
+    btnModelSub.textContent = REAL_MODELS[subKey].label;
     btnModelFull.classList.toggle('active', realModelMode === 'all');
     btnModelSub.classList.toggle('active', realModelMode === 'sub');
-    finalModelTitle.textContent = active.title;
-    finalModelImg.src = active.img;
+    finalModelTitle.textContent = REAL_MODELS[mode].title;
+
+    simStatus.className = 'sim-status';
+
+    if (mode === 'john') {
+      const isOn = simState.motion || simState.manualLight || simState.fireActive;
+      simStage.innerHTML = `
+        <svg viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg">
+          <rect width="680" height="320" fill="#f8fafc"/>
+          <polygon points="120,235 310,155 500,235 310,305" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+          <polygon points="120,235 310,155 310,50 120,130" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+          <polygon points="310,155 500,235 500,130 310,50" fill="${isOn ? '#fefce8' : '#e2e8f0'}" stroke="#64748b" stroke-width="1.5"/>
+          ${isOn ? '<circle cx="355" cy="160" r="95" fill="#fde047" opacity="0.28"/>' : ''}
+          <!-- Ceiling LED Bulb -->
+          <line x1="355" y1="80" x2="355" y2="118" stroke="#475569" stroke-width="2.5"/>
+          <circle cx="355" cy="134" r="18" fill="${isOn ? '#fef08a' : '#e2e8f0'}" stroke="${isOn ? '#ca8a04' : '#64748b'}" stroke-width="2"/>
+          <text x="355" y="138" text-anchor="middle" fill="${isOn ? '#854d0e' : '#64748b'}" font-size="9" font-weight="700" font-family="sans-serif">${isOn ? 'ON' : 'OFF'}</text>
+          <!-- Mini 5V Fan -->
+          <rect x="414" y="160" width="48" height="48" rx="8" fill="#1e293b"/>
+          <g class="${isOn ? 'fan-spin' : ''}">
+            <line x1="438" y1="170" x2="438" y2="198" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+            <line x1="424" y1="184" x2="452" y2="184" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="438" cy="184" r="5" fill="#e0f2fe"/>
+          </g>
+          <text x="438" y="222" text-anchor="middle" fill="#334155" font-size="10" font-weight="700" font-family="sans-serif">5V Fan ${isOn ? '(Spinning)' : '(Idle)'}</text>
+          <!-- HC-SR501 PIR Sensor -->
+          <rect x="190" y="132" width="34" height="28" rx="4" fill="#15803d"/>
+          <circle cx="207" cy="146" r="9" fill="${simState.motion ? '#bbf7d0' : '#ffffff'}" stroke="#166534" stroke-width="1.5"/>
+          ${simState.motion ? '<path d="M224,146 L300,205 M224,146 L280,230 M224,146 L320,185" stroke="#22c55e" stroke-width="2" stroke-dasharray="5 3"/>' : ''}
+          <!-- Person silhouette when motion active -->
+          ${simState.motion ? '<g transform="translate(278,195)"><circle cx="14" cy="10" r="9" fill="#111827"/><rect x="5" y="22" width="18" height="28" rx="6" fill="#111827"/></g>' : ''}
+          <!-- Side ESP32 & Relay -->
+          <rect x="536" y="116" width="122" height="148" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+          <rect x="552" y="132" width="90" height="38" rx="6" fill="#111827"/>
+          <text x="597" y="150" text-anchor="middle" fill="#fff" font-size="10" font-weight="700" font-family="monospace">ESP32</text>
+          <text x="597" y="163" text-anchor="middle" fill="${simState.motion ? '#4ade80' : '#94a3b8'}" font-size="8" font-family="monospace">IO13: ${simState.motion ? 'HIGH' : 'LOW'}</text>
+          <rect x="552" y="186" width="90" height="58" rx="6" fill="${isOn ? '#2563eb' : '#cbd5e1'}"/>
+          <text x="597" y="212" text-anchor="middle" fill="${isOn ? '#fff' : '#475569'}" font-size="10" font-weight="700" font-family="sans-serif">5V RELAY</text>
+          <text x="597" y="228" text-anchor="middle" fill="${isOn ? '#dbeafe' : '#64748b'}" font-size="8.5" font-family="monospace">IO26: ${isOn ? 'CLOSED' : 'OPEN'}</text>
+        </svg>
+      `;
+      simControls.innerHTML = `
+        <button type="button" class="sim-btn success ${simState.motion ? 'active' : ''}" id="simPirBtn">${simState.motion ? 'Person Inside (Leave)' : 'Walk Into Room (PIR)'}</button>
+        <button type="button" class="sim-btn ${simState.manualLight ? 'active' : ''}" id="simManualLightBtn">Phone Override: ${simState.manualLight ? 'ON' : 'OFF'}</button>
+      `;
+      document.getElementById('simPirBtn').onclick = () => { simState.motion = !simState.motion; renderSimulation(); };
+      document.getElementById('simManualLightBtn').onclick = () => { simState.manualLight = !simState.manualLight; renderSimulation(); };
+      simStatus.classList.toggle('ok', isOn);
+      simStatus.textContent = isOn
+        ? `PIR: ${simState.motion ? 'MOTION' : 'IDLE'} · Relay GPIO 26/27: ON · LED & Fan ACTIVE`
+        : 'Room Empty · PIR: LOW · Relay: OFF (Saving Electricity)';
+      return;
+    }
+
+    if (mode === 'kristina') {
+      const lockedOut = simState.doorFails >= 3;
+      const open = simState.doorUnlocked || simState.fireActive;
+      simStage.innerHTML = `
+        <svg viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg">
+          <rect width="680" height="320" fill="#f8fafc"/>
+          <rect x="145" y="42" width="290" height="240" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.8"/>
+          <!-- Door Leaf -->
+          <rect x="172" y="92" width="112" height="190" rx="4" fill="${open ? '#dcfce7' : '#e0e7ff'}" stroke="${open ? '#16a34a' : '#4f46e5'}" stroke-width="2"/>
+          <text x="228" y="192" text-anchor="middle" fill="${open ? '#166534' : '#312e81'}" font-size="12" font-weight="800" font-family="sans-serif">${open ? 'UNLOCKED' : 'LOCKED'}</text>
+          <!-- ESP32-CAM -->
+          <rect x="208" y="56" width="40" height="24" rx="4" fill="#111827"/>
+          <circle cx="228" cy="68" r="6" fill="#38bdf8" stroke="#fff" stroke-width="1.5"/>
+          <!-- 16x2 LCD -->
+          <rect x="306" y="84" width="112" height="44" rx="5" fill="#15803d"/>
+          <rect x="313" y="91" width="98" height="30" rx="2" fill="${lockedOut ? '#991b1b' : '#1d4ed8'}"/>
+          <text x="362" y="110" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="700" font-family="monospace">${escapeHtml(simState.doorMsg)}</text>
+          <!-- 4x4 Keypad & RFID -->
+          <rect x="306" y="140" width="52" height="66" rx="5" fill="#1e293b"/>
+          <text x="332" y="177" text-anchor="middle" fill="#fff" font-size="10" font-weight="700" font-family="monospace">4x4</text>
+          <rect x="366" y="140" width="52" height="66" rx="5" fill="#2563eb"/>
+          <text x="392" y="177" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700" font-family="sans-serif">RFID</text>
+          <!-- Status LEDs -->
+          <circle cx="332" cy="232" r="10" fill="${lockedOut ? '#ef4444' : '#fecaca'}" class="${lockedOut ? 'alarm-pulse' : ''}"/>
+          <text x="332" y="256" text-anchor="middle" fill="#64748b" font-size="8.5" font-family="sans-serif">DENIED</text>
+          <circle cx="392" cy="232" r="10" fill="${open ? '#22c55e' : '#dcfce7'}"/>
+          <text x="392" y="256" text-anchor="middle" fill="#64748b" font-size="8.5" font-family="sans-serif">GRANTED</text>
+          <!-- SG90 Servo Bolt Box -->
+          <rect x="472" y="102" width="176" height="120" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+          <text x="560" y="126" text-anchor="middle" fill="#111827" font-size="11" font-weight="700" font-family="sans-serif">SG90 Servo Bolt</text>
+          <rect x="498" y="146" width="46" height="32" rx="4" fill="#2563eb"/>
+          <rect x="544" y="156" width="66" height="12" rx="4" fill="#f59e0b" class="bolt-move" style="transform:translateX(${open ? '-28px' : '0px'})"/>
+          <text x="560" y="202" text-anchor="middle" fill="#64748b" font-size="9" font-family="monospace">PWM IO13 · ${open ? '90° OPEN' : '0° LOCKED'}</text>
+        </svg>
+      `;
+      simControls.innerHTML = `
+        <button type="button" class="sim-btn success ${open ? 'active' : ''}" id="simDoorPinBtn">Valid PIN / RFID</button>
+        <button type="button" class="sim-btn" id="simDoorFaceBtn">Face Match (CAM)</button>
+        <button type="button" class="sim-btn danger ${lockedOut ? 'active' : ''}" id="simDoorFailBtn">Wrong PIN (${simState.doorFails}/3)</button>
+        <button type="button" class="sim-btn" id="simDoorResetBtn">Reset Lock</button>
+      `;
+      document.getElementById('simDoorPinBtn').onclick = () => {
+        simState.doorFails = 0; simState.doorUnlocked = true; simState.doorMsg = 'ACCESS GRANTED'; renderSimulation();
+      };
+      document.getElementById('simDoorFaceBtn').onclick = () => {
+        simState.doorFails = 0; simState.doorUnlocked = true; simState.doorMsg = 'FACE VERIFIED'; renderSimulation();
+      };
+      document.getElementById('simDoorFailBtn').onclick = () => {
+        simState.doorUnlocked = false;
+        simState.doorFails = Math.min(3, simState.doorFails + 1);
+        simState.doorMsg = simState.doorFails >= 3 ? 'LOCKED! ALERT' : `WRONG (${simState.doorFails}/3)`;
+        renderSimulation();
+      };
+      document.getElementById('simDoorResetBtn').onclick = () => {
+        simState.doorFails = 0; simState.doorUnlocked = false; simState.doorMsg = 'ENTER PIN / CARD'; renderSimulation();
+      };
+      if (lockedOut) {
+        simStatus.classList.add('alert');
+        simStatus.textContent = '3 FAILED ATTEMPTS · Buzzer ON · Phone Security Alert Sent!';
+      } else if (open) {
+        simStatus.classList.add('ok');
+        simStatus.textContent = 'Auth Success · SG90 Servo 90° UNLOCKED · Green LED ON';
+      } else {
+        simStatus.textContent = 'Door Locked · Waiting for PIN, RFID Card, or ESP32-CAM Face Match';
+      }
+      return;
+    }
+
+    if (mode === 'babin') {
+      const open = simState.gateCarIn;
+      simStage.innerHTML = `
+        <svg viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg">
+          <rect width="680" height="320" fill="#f8fafc"/>
+          <polygon points="60,248 340,165 620,248 340,312" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+          <line x1="150" y1="252" x2="530" y2="220" stroke="#ffffff" stroke-width="3" stroke-dasharray="12 8"/>
+          <!-- Car -->
+          <g class="car-move" style="transform:translate(${open ? '210px, -24px' : '0px, 0px'})">
+            <g transform="translate(120, 198)">
+              <rect x="0" y="18" width="96" height="30" rx="8" fill="#2563eb" stroke="#1e40af" stroke-width="1.6"/>
+              <path d="M18,18 L30,4 L68,4 L80,18 Z" fill="#93c5fd" stroke="#1e40af" stroke-width="1.5"/>
+              <circle cx="22" cy="48" r="9" fill="#111827"/><circle cx="74" cy="48" r="9" fill="#111827"/>
+            </g>
+          </g>
+          <!-- Gate Pillar + HC-SR04 -->
+          <rect x="330" y="144" width="38" height="96" rx="6" fill="#1f2937"/>
+          <rect x="304" y="180" width="26" height="16" rx="3" fill="${open ? '#22c55e' : '#1d4ed8'}"/>
+          <circle cx="311" cy="188" r="3.5" fill="#fff"/><circle cx="323" cy="188" r="3.5" fill="#fff"/>
+          <!-- Boom Arm -->
+          <g class="gate-arm" style="transform:rotate(${open ? '-72deg' : '0deg'})">
+            <line x1="354" y1="164" x2="490" y2="164" stroke="#ef4444" stroke-width="10" stroke-linecap="round"/>
+            <line x1="354" y1="164" x2="490" y2="164" stroke="#ffffff" stroke-width="10" stroke-dasharray="12 12" stroke-linecap="round"/>
+          </g>
+          <circle cx="354" cy="164" r="8" fill="#f59e0b" stroke="#111827" stroke-width="2"/>
+          <!-- Status badge -->
+          <rect x="498" y="42" width="154" height="62" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+          <text x="575" y="66" text-anchor="middle" fill="#64748b" font-size="9" font-weight="700" font-family="sans-serif">HC-SR04 DISTANCE</text>
+          <text x="575" y="90" text-anchor="middle" fill="${open ? '#059669' : '#111827'}" font-size="16" font-weight="800" font-family="monospace">${open ? '11 cm' : '85 cm'}</text>
+        </svg>
+      `;
+      simControls.innerHTML = `
+        <button type="button" class="sim-btn success ${open ? 'active' : ''}" id="simGateBtn">${open ? 'Car Passed → Close Gate' : 'Drive Car to Gate (<15cm)'}</button>
+      `;
+      document.getElementById('simGateBtn').onclick = () => { simState.gateCarIn = !simState.gateCarIn; renderSimulation(); };
+      simStatus.classList.toggle('ok', open);
+      simStatus.textContent = open
+        ? 'Vehicle Detected (11 cm) · MG995 Servo: 90° OPEN · IR Safety Active'
+        : 'Driveway Clear (85 cm) · MG995 Gate: 0° CLOSED';
+      return;
+    }
+
+    if (mode === 'manita') {
+      const w = simState.powerWatts;
+      const overload = w > 1800;
+      const amps = (w / 228).toFixed(2);
+      const bill = calcNEABill(w);
+      simStage.innerHTML = `
+        <svg viewBox="0 0 680 310" xmlns="http://www.w3.org/2000/svg">
+          <rect width="680" height="310" fill="#f8fafc"/>
+          <rect x="64" y="42" width="320" height="224" rx="12" fill="#ffffff" stroke="${overload ? '#dc2626' : '#475569'}" stroke-width="2"/>
+          <rect x="78" y="56" width="292" height="28" rx="6" fill="${overload ? '#fef2f2' : '#fef3c7'}" stroke="${overload ? '#f87171' : '#f59e0b'}"/>
+          <text x="224" y="74" text-anchor="middle" fill="${overload ? '#b91c1c' : '#92400e'}" font-size="10" font-weight="700" font-family="sans-serif">${overload ? 'OVERLOAD DETECTED — RELAY CUTOFF!' : 'INSULATED POWER MONITORING BOX'}</text>
+          <rect x="92" y="102" width="124" height="64" rx="8" fill="#1d4ed8"/>
+          <text x="154" y="130" text-anchor="middle" fill="#fff" font-size="10" font-weight="700" font-family="sans-serif">ZMPT101B</text>
+          <text x="154" y="148" text-anchor="middle" fill="#dbeafe" font-size="12" font-weight="700" font-family="monospace">228 V AC</text>
+          <rect x="92" y="182" width="124" height="64" rx="8" fill="#2563eb"/>
+          <text x="154" y="210" text-anchor="middle" fill="#fff" font-size="10" font-weight="700" font-family="sans-serif">ACS712 20A</text>
+          <text x="154" y="228" text-anchor="middle" fill="#dbeafe" font-size="12" font-weight="700" font-family="monospace">${amps} A</text>
+          <rect x="234" y="102" width="124" height="64" rx="8" fill="${overload ? '#dc2626' : '#16a34a'}" class="${overload ? 'alarm-pulse' : ''}"/>
+          <text x="296" y="130" text-anchor="middle" fill="#fff" font-size="10" font-weight="700" font-family="sans-serif">CUTOFF RELAY</text>
+          <text x="296" y="148" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="monospace">${overload ? 'TRIPPED OFF' : 'NORMAL ON'}</text>
+          <rect x="234" y="182" width="124" height="64" rx="8" fill="#111827"/>
+          <text x="296" y="210" text-anchor="middle" fill="#fff" font-size="10" font-weight="700" font-family="monospace">LIVE LOAD</text>
+          <text x="296" y="228" text-anchor="middle" fill="#fde047" font-size="13" font-weight="800" font-family="monospace">${w} W</text>
+          <!-- NEA Estimate Card -->
+          <rect x="424" y="54" width="204" height="200" rx="14" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+          <text x="526" y="88" text-anchor="middle" fill="#64748b" font-size="10" font-weight="700" font-family="sans-serif">ESTIMATED MONTHLY NEA BILL</text>
+          <text x="526" y="132" text-anchor="middle" fill="#111827" font-size="26" font-weight="800" font-family="sans-serif">${formatNPR(bill)}</text>
+          <text x="526" y="160" text-anchor="middle" fill="#64748b" font-size="10.5" font-family="monospace">${w}W · ${amps}A · 228V</text>
+          <rect x="448" y="186" width="156" height="40" rx="8" fill="${overload ? '#fef2f2' : '#ecfdf5'}" stroke="${overload ? '#fca5a5' : '#a7f3d0'}"/>
+          <text x="526" y="210" text-anchor="middle" fill="${overload ? '#b91c1c' : '#065f46'}" font-size="10" font-weight="700" font-family="sans-serif">${overload ? 'LIMIT BREACHED!' : 'SAFE CONSUMPTION'}</text>
+        </svg>
+      `;
+      simControls.innerHTML = `
+        <div class="sim-slider-wrap">
+          <span>Load:</span>
+          <input id="simPowerSlider" type="range" min="20" max="2400" step="20" value="${w}" />
+          <strong>${w}W</strong>
+        </div>
+        <button type="button" class="sim-btn" id="simP1">Idle (40W)</button>
+        <button type="button" class="sim-btn" id="simP2">Normal (450W)</button>
+        <button type="button" class="sim-btn danger ${overload ? 'active' : ''}" id="simP3">Overload (2200W)</button>
+      `;
+      document.getElementById('simPowerSlider').oninput = e => { simState.powerWatts = Number(e.target.value); renderSimulation(); };
+      document.getElementById('simP1').onclick = () => { simState.powerWatts = 40; renderSimulation(); };
+      document.getElementById('simP2').onclick = () => { simState.powerWatts = 450; renderSimulation(); };
+      document.getElementById('simP3').onclick = () => { simState.powerWatts = 2200; renderSimulation(); };
+      if (overload) {
+        simStatus.classList.add('alert');
+        simStatus.textContent = `OVERLOAD (${w}W > 1800W) · Relay GPIO 32 CUTOFF · Phone Alert Sent!`;
+      } else {
+        simStatus.classList.add('ok');
+        simStatus.textContent = `Normal Load: ${w}W (${amps}A) · Est. NEA Bill: ${formatNPR(bill)}/month`;
+      }
+      return;
+    }
+
+    if (mode === 'yujal') {
+      const fire = simState.fireActive;
+      simStage.innerHTML = `
+        <svg viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg">
+          <rect width="680" height="320" fill="#f8fafc"/>
+          <polygon points="90,255 280,175 470,255 280,312" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+          <polygon points="90,255 280,175 280,58 90,138" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+          <polygon points="280,175 470,255 470,138 280,58" fill="${fire ? '#fef2f2' : '#f1f5f9'}" stroke="#64748b" stroke-width="1.5"/>
+          <!-- Stove -->
+          <polygon points="155,244 245,206 300,229 210,267" fill="#cbd5e1" stroke="#64748b" stroke-width="1.4"/>
+          ${fire ? `
+            <g class="smoke-anim">
+              <path d="M222,222 Q208,188 228,162 Q242,140 226,118" fill="none" stroke="#64748b" stroke-width="6" stroke-linecap="round"/>
+              <path d="M242,228 Q258,192 240,166 Q226,144 244,122" fill="none" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+            </g>
+          ` : ''}
+          <!-- MQ-2 Sensor -->
+          <rect x="210" y="86" width="44" height="40" rx="6" fill="#2563eb"/>
+          <circle cx="232" cy="106" r="13" fill="${fire ? '#fca5a5' : '#cbd5e1'}" stroke="#1e3a8a" stroke-width="2"/>
+          <text x="232" y="76" text-anchor="middle" fill="#1e3a8a" font-size="10" font-weight="700" font-family="sans-serif">MQ-2 (${fire ? '680 PPM' : '110 PPM'})</text>
+          <!-- Buzzer + LEDs -->
+          <circle cx="348" cy="126" r="18" fill="#111827" stroke="${fire ? '#ef4444' : '#475569'}" stroke-width="3" class="${fire ? 'alarm-pulse' : ''}"/>
+          <text x="348" y="130" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="sans-serif">BUZZ</text>
+          <circle cx="394" cy="116" r="10" fill="${fire ? '#ef4444' : '#fecaca'}" class="${fire ? 'alarm-pulse' : ''}"/>
+          <circle cx="422" cy="126" r="10" fill="${fire ? '#dcfce7' : '#22c55e'}"/>
+          <!-- Right Status Box -->
+          <rect x="498" y="84" width="156" height="170" rx="12" fill="${fire ? '#fef2f2' : '#ffffff'}" stroke="${fire ? '#f87171' : '#cbd5e1'}" stroke-width="1.8"/>
+          <text x="576" y="114" text-anchor="middle" fill="${fire ? '#b91c1c' : '#065f46'}" font-size="11" font-weight="800" font-family="sans-serif">${fire ? 'FIRE ALARM ON!' : 'AIR SAFE (OK)'}</text>
+          <text x="576" y="142" text-anchor="middle" fill="#334155" font-size="9.5" font-family="sans-serif">${fire ? '• Buzzer Ringing' : '• Green LED Active'}</text>
+          <text x="576" y="164" text-anchor="middle" fill="#334155" font-size="9.5" font-family="sans-serif">${fire ? '• Door Auto-Unlocked' : '• Monitoring Smoke'}</text>
+          <text x="576" y="186" text-anchor="middle" fill="#334155" font-size="9.5" font-family="sans-serif">${fire ? '• Phone Alert Sent' : '• 9V Backup Ready'}</text>
+          <rect x="524" y="208" width="104" height="28" rx="6" fill="#111827"/>
+          <text x="576" y="226" text-anchor="middle" fill="#fde047" font-size="9.5" font-weight="700" font-family="monospace">${fire ? '680 PPM' : '110 PPM'}</text>
+        </svg>
+      `;
+      simControls.innerHTML = `
+        <button type="button" class="sim-btn danger ${fire ? 'active' : ''}" id="simFireBtn">${fire ? 'Clear Smoke (Reset)' : 'Simulate Smoke / Gas Leak'}</button>
+      `;
+      document.getElementById('simFireBtn').onclick = () => { simState.fireActive = !simState.fireActive; renderSimulation(); };
+      if (fire) {
+        simStatus.classList.add('alert');
+        simStatus.textContent = 'SMOKE 680 PPM · Buzzer + Red LED ON · Door Unlocked + Phone Alert!';
+      } else {
+        simStatus.classList.add('ok');
+        simStatus.textContent = 'Kitchen Air Normal (110 PPM) · Green LED ON · MQ-2 Active';
+      }
+      return;
+    }
+
+    // FULL HOUSE 5-SUBSYSTEM INTERACTIVE SIMULATION
+    const lightOn = simState.motion || simState.manualLight || simState.fireActive;
+    const doorOpen = simState.doorUnlocked || simState.fireActive;
+    const gateOpen = simState.gateCarIn;
+    const overload = simState.powerWatts > 1800;
+    const fire = simState.fireActive;
+
+    simStage.innerHTML = `
+      <svg viewBox="0 0 760 400" xmlns="http://www.w3.org/2000/svg">
+        <rect width="760" height="400" fill="#f8fafc"/>
+        <polygon points="60,255 380,120 700,245 380,388" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+        <!-- Driveway -->
+        <polygon points="105,255 235,200 355,250 225,306" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>
+        <!-- Car -->
+        <g class="car-move" style="transform:translate(${gateOpen ? '92px, -38px' : '0px, 0px'})">
+          <g transform="translate(148, 246)">
+            <polygon points="0,16 32,2 56,12 24,26" fill="#2563eb" stroke="#1e40af" stroke-width="1.2"/>
+            <polygon points="8,11 28,3 44,10 24,18" fill="#dbeafe"/>
+          </g>
+        </g>
+        <!-- Gate -->
+        <rect x="242" y="196" width="16" height="36" rx="2" fill="#334155"/>
+        <g class="full-gate-arm" style="transform:rotate(${gateOpen ? '-65deg' : '0deg'})">
+          <line x1="250" y1="204" x2="318" y2="176" stroke="#ef4444" stroke-width="5.5" stroke-linecap="round"/>
+          <line x1="250" y1="204" x2="318" y2="176" stroke="#ffffff" stroke-width="5.5" stroke-dasharray="8 8" stroke-linecap="round"/>
+        </g>
+        <!-- House Walls -->
+        <polygon points="240,178 390,114 390,28 240,92" fill="${fire ? '#fef2f2' : '#ffffff'}" stroke="#64748b" stroke-width="1.5"/>
+        <polygon points="390,114 550,182 550,96 390,28" fill="${lightOn ? '#fefce8' : '#e2e8f0'}" stroke="#64748b" stroke-width="1.5"/>
+        <polygon points="240,178 390,114 550,182 400,246" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+        <!-- 1. Living Room Light + Fan -->
+        ${lightOn ? '<circle cx="448" cy="138" r="54" fill="#fde047" opacity="0.35"/>' : ''}
+        <circle cx="448" cy="108" r="11" fill="${lightOn ? '#fef08a' : '#cbd5e1'}" stroke="${lightOn ? '#ca8a04' : '#64748b'}" stroke-width="1.8"/>
+        <rect x="486" y="132" width="28" height="28" rx="4" fill="#1e293b"/>
+        <g class="${lightOn ? 'fan-spin' : ''}">
+          <line x1="500" y1="138" x2="500" y2="154" stroke="#38bdf8" stroke-width="2.5"/>
+          <line x1="492" y1="146" x2="508" y2="146" stroke="#38bdf8" stroke-width="2.5"/>
+        </g>
+        <!-- 5. Kitchen Smoke & Alarm -->
+        ${fire ? '<path class="smoke-anim" d="M292,162 Q280,136 296,114" fill="none" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>' : ''}
+        <rect x="282" y="96" width="18" height="18" rx="3" fill="#2563eb"/>
+        <circle cx="320" cy="92" r="7" fill="${fire ? '#ef4444' : '#22c55e'}" class="${fire ? 'alarm-pulse' : ''}"/>
+        <!-- 2. Front Smart Door -->
+        <polygon points="348,224 432,260 432,196 348,160" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+        <polygon points="366,232 402,247 402,194 366,179" fill="${doorOpen ? '#bbf7d0' : '#e0e7ff'}" stroke="${doorOpen ? '#16a34a' : '#4f46e5'}" stroke-width="1.8"/>
+        <!-- 4. Power Box & ESP32 -->
+        <polygon points="484,270 598,220 658,246 544,296" fill="${overload ? '#fef2f2' : '#ffffff'}" stroke="${overload ? '#dc2626' : '#475569'}" stroke-width="1.6"/>
+        <polygon points="518,264 556,247 576,256 538,273" fill="#111827"/>
+        <polygon points="548,278 598,256 624,268 574,290" fill="${overload ? '#ef4444' : '#fef3c7'}" stroke="${overload ? '#b91c1c' : '#d97706'}" stroke-width="1.4" class="${overload ? 'alarm-pulse' : ''}"/>
+        <!-- Labels -->
+        <text x="150" y="348" fill="#334155" font-size="11" font-weight="700" font-family="sans-serif">Gate: ${gateOpen ? 'OPEN' : 'CLOSED'}</text>
+        <text x="345" y="348" fill="#334155" font-size="11" font-weight="700" font-family="sans-serif">Door: ${doorOpen ? 'UNLOCKED' : 'LOCKED'}</text>
+        <text x="530" y="348" fill="${overload ? '#b91c1c' : '#334155'}" font-size="11" font-weight="700" font-family="sans-serif">Power: ${overload ? 'CUTOFF!' : simState.powerWatts + 'W'}</text>
+      </svg>
+    `;
+
+    simControls.innerHTML = `
+      <button type="button" class="sim-btn success ${simState.motion ? 'active' : ''}" id="fhMotion">1. Motion</button>
+      <button type="button" class="sim-btn success ${simState.doorUnlocked ? 'active' : ''}" id="fhDoor">2. Door</button>
+      <button type="button" class="sim-btn success ${simState.gateCarIn ? 'active' : ''}" id="fhGate">3. Car Gate</button>
+      <button type="button" class="sim-btn danger ${overload ? 'active' : ''}" id="fhPower">4. Overload</button>
+      <button type="button" class="sim-btn danger ${fire ? 'active' : ''}" id="fhFire">5. Fire Alarm</button>
+    `;
+    document.getElementById('fhMotion').onclick = () => { simState.motion = !simState.motion; renderSimulation(); };
+    document.getElementById('fhDoor').onclick = () => { simState.doorUnlocked = !simState.doorUnlocked; renderSimulation(); };
+    document.getElementById('fhGate').onclick = () => { simState.gateCarIn = !simState.gateCarIn; renderSimulation(); };
+    document.getElementById('fhPower').onclick = () => { simState.powerWatts = overload ? 420 : 2200; renderSimulation(); };
+    document.getElementById('fhFire').onclick = () => { simState.fireActive = !simState.fireActive; renderSimulation(); };
+
+    if (fire) {
+      simStatus.classList.add('alert');
+      simStatus.textContent = 'FIRE EMERGENCY · Kitchen Alarm ON · Door Auto-Unlocked + Lights ON!';
+    } else if (overload) {
+      simStatus.classList.add('alert');
+      simStatus.textContent = 'POWER OVERLOAD (2200W) · Relay Cutoff Active · NEA Alert Sent!';
+    } else if (lightOn || doorOpen || gateOpen) {
+      simStatus.classList.add('ok');
+      simStatus.textContent = `Active: ${[lightOn && 'Light/Fan ON', doorOpen && 'Door Unlocked', gateOpen && 'Gate Open'].filter(Boolean).join(' · ')}`;
+    } else {
+      simStatus.textContent = 'Tap any button above (1–5) to simulate your Smart Home live!';
+    }
+  }
+
+  function syncRealModelUI() {
+    renderSimulation();
   }
 
   const nextDeadlineTitle = document.getElementById('nextDeadlineTitle');
@@ -1054,18 +1393,6 @@
     realModelMode = 'sub';
     syncRealModelUI();
   });
-
-  function openFinalModelZoom() {
-    const subKey = REAL_MODELS[activeBlueprintId] ? activeBlueprintId : 'john';
-    const m = realModelMode === 'sub' ? REAL_MODELS[subKey] : REAL_MODELS.all;
-    photoModalTitle.textContent = m.title;
-    photoModalImg.src = m.img;
-    photoModalNote.textContent = m.note;
-    photoModalPrice.textContent = '';
-    photoModal.classList.remove('hidden');
-  }
-  finalModelImg.addEventListener('click', openFinalModelZoom);
-  finalModelZoomBtn.addEventListener('click', openFinalModelZoom);
 
   closeEditDeadlineBtn.addEventListener('click', () => editDeadlineModal.classList.add('hidden'));
   editDeadlineModal.addEventListener('click', e => {
