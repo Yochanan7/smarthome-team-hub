@@ -77,7 +77,7 @@
     john: { label: 'Smart Lighting', title: 'Smart Lighting & Fan — Live Room Simulation' },
     kristina: { label: 'Smart Door', title: 'Smart Door Security — Live Lock Simulation' },
     babin: { label: 'Automated Gate', title: 'Automated Vehicle Gate — Live Driveway Simulation' },
-    manita: { label: 'Electricity Monitor', title: 'Electricity Monitor — Live NEA Bill Simulation' },
+    manita: { label: 'Electricity Monitor', title: 'Electricity Monitor — Sensor Simulation' },
     yujal: { label: 'Fire Detection', title: 'Fire & Smoke Detection — Live Kitchen Simulation' }
   };
   let realModelMode = localStorage.getItem('smarthome_model_mode') || 'sub'; // 'sub' (primary) | 'all' (Full House)
@@ -99,8 +99,11 @@
     carProgress: 0.08, // 0.0 (far outside) -> 0.5 (under gate) -> 1.0 (parked inside)
     powerWatts: 420,
     fireActive: false,
-    fireType: 'none' // 'none' | 'smoke' | 'gas'
+    fireType: 'none', // 'none' | 'smoke' | 'gas'
+    fireRising: false,
+    fireDetected: false
   };
+  let fireAnimRaf = null;
 
   function isPersonInsideRoom(x, y) {
     // Inside the isometric room floor + PIR detection zone
@@ -183,6 +186,30 @@
   function renderPowerMonitor() {
     simStage.innerHTML = `
       <div class="power-monitor">
+        <nav class="power-view-nav" aria-label="Meter screens">
+          <button type="button" id="powerPrev" aria-label="Previous screen">‹</button>
+          <span id="powerViewName" aria-live="polite">Live sensors</span>
+          <button type="button" id="powerNext" aria-label="Next screen">›</button>
+        </nav>
+        <div class="power-pages" tabindex="0" aria-label="Swipe or use the arrow keys to change meter screens">
+        <section class="power-page power-live" aria-label="Live sensors">
+          <div class="power-live-header">
+            <h3>Live sensors</h3>
+            <span>Simulated readings</span>
+          </div>
+          <div class="power-live-voltage">
+            <span>AC voltage · ZMPT101B</span>
+            <strong>${POWER_SUPPLY_VOLTS} <small>V</small></strong>
+          </div>
+          <canvas class="power-waveform" id="powerWaveform" width="720" height="130" aria-hidden="true"></canvas>
+          <div class="power-live-readings">
+            <div><span>Current · ACS712</span><strong id="powerCurrent"></strong></div>
+            <div><span>Power to devices</span><strong id="powerDelivered"></strong></div>
+            <div><span>Relay</span><strong id="powerRelay"></strong></div>
+          </div>
+          <div class="power-live-controls" id="powerLiveControls"></div>
+        </section>
+        <section class="power-page power-secondary" aria-label="Appliances">
         <div class="power-card power-load">
           <h3>Requested load</h3>
           <strong class="power-value" id="powerDemand"></strong>
@@ -191,31 +218,6 @@
             <i style="left:${100 * POWER_LIMIT_WATTS / POWER_MAX_WATTS}%"></i>
           </div>
           <p id="powerLimitStatus"></p>
-        </div>
-        <div class="power-card power-circuit">
-          <h3>Power path</h3>
-          <div class="power-path">
-            <div><small>AC supply</small><strong>${POWER_SUPPLY_VOLTS} V</strong></div>
-            <span class="power-wire" aria-hidden="true"></span>
-            <div class="power-relay"><small>Cutoff relay</small><strong id="powerRelay"></strong></div>
-            <span class="power-wire power-wire-output" aria-hidden="true"></span>
-            <div><small>To devices</small><strong id="powerDelivered"></strong></div>
-          </div>
-          <div class="power-sensors">
-            <span>Voltage · ZMPT101B</span>
-            <span>Current · ACS712 · <strong id="powerCurrent"></strong></span>
-          </div>
-        </div>
-        <div class="power-card power-bill">
-          <div>
-            <h3>Estimated monthly NEA bill</h3>
-            <strong class="power-value" id="powerBill"></strong>
-          </div>
-          <div class="power-bill-details">
-            <strong id="powerEnergy"></strong>
-            <p>6 h/day × 30 days · NEA domestic 15 A bands</p>
-            <p id="powerBillNote" hidden>Projection uses the requested load before the relay trips.</p>
-          </div>
         </div>
         <div class="power-card">
           <h3>Appliance readings</h3>
@@ -230,6 +232,19 @@
           </div>
           <p id="powerTestMode"></p>
         </div>
+        </section>
+        <section class="power-page power-secondary" aria-label="Bill and limits">
+        <div class="power-card power-bill">
+          <div>
+            <h3>Estimated monthly NEA bill</h3>
+            <strong class="power-value" id="powerBill"></strong>
+          </div>
+          <div class="power-bill-details">
+            <strong id="powerEnergy"></strong>
+            <p>6 h/day × 30 days · NEA domestic 15 A bands</p>
+            <p id="powerBillNote" hidden>Projection uses the requested load before the relay trips.</p>
+          </div>
+        </div>
         <div class="power-card">
           <h3>Local LCD</h3>
           <div class="power-lcd" id="powerLCD"></div>
@@ -242,6 +257,8 @@
           <p id="powerUsageTotals"></p>
           <p id="powerUsageAlert" role="status"></p>
         </div>
+        </section>
+        <section class="power-page power-secondary" aria-label="Usage history">
         <div class="power-card power-history">
           <h3>Last 7 days</h3>
           <p>Log simulated usage to populate the weekly record. Records are saved in this browser.</p>
@@ -249,10 +266,14 @@
           <ul id="powerHistory"></ul>
           <p id="powerSaveStatus" role="status"></p>
         </div>
+        </section>
+        </div>
       </div>
     `;
     const presets = [[40, 'Idle'], [450, 'Normal'], [2200, 'Overload']];
-    simControls.innerHTML = `
+    simControls.replaceChildren();
+    const liveControls = document.getElementById('powerLiveControls');
+    liveControls.innerHTML = `
       <div class="sim-slider-wrap">
         <label for="simPowerSlider">Test load</label>
         <input id="simPowerSlider" type="range" min="0" max="${POWER_MAX_WATTS}" step="10" />
@@ -262,8 +283,66 @@
     `;
 
     const panel = simStage.querySelector('.power-monitor');
+    const pages = panel.querySelector('.power-pages');
+    const screens = [...pages.children];
+    const previous = document.getElementById('powerPrev');
+    const next = document.getElementById('powerNext');
+    const viewName = document.getElementById('powerViewName');
+    let screen = 0;
+
+    function showScreen() {
+      const nearest = Math.round(pages.scrollLeft / pages.clientWidth) || 0;
+      screen = Math.max(0, Math.min(screens.length - 1, nearest));
+      screens.forEach((page, index) => { page.inert = index !== screen; });
+      viewName.textContent = screens[screen].getAttribute('aria-label');
+      previous.disabled = screen === 0;
+      next.disabled = screen === screens.length - 1;
+    }
+
+    function navigate(direction) {
+      pages.scrollTo({
+        left: Math.max(0, Math.min(screens.length - 1, screen + direction)) * pages.clientWidth,
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+      });
+    }
+
+    pages.addEventListener('scroll', showScreen, { passive: true });
+    pages.addEventListener('keydown', event => {
+      if (event.target !== pages || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      navigate(event.key === 'ArrowLeft' ? -1 : 1);
+    });
+    previous.onclick = () => navigate(-1);
+    next.onclick = () => navigate(1);
+    showScreen();
+
+    const waveform = document.getElementById('powerWaveform');
+    const trace = waveform.getContext('2d');
+    if (trace) {
+      trace.strokeStyle = '#22404a';
+      trace.beginPath();
+      for (let x = 0; x <= waveform.width; x += 30) {
+        trace.moveTo(x, 0);
+        trace.lineTo(x, waveform.height);
+      }
+      for (let y = 5; y < waveform.height; y += 20) {
+        trace.moveTo(0, y);
+        trace.lineTo(waveform.width, y);
+      }
+      trace.stroke();
+      trace.strokeStyle = '#69f1c8';
+      trace.lineWidth = 2.5;
+      trace.beginPath();
+      for (let x = 0; x <= waveform.width; x++) {
+        const y = waveform.height / 2 - 42 * Math.sin(x * Math.PI / 90);
+        if (x === 0) trace.moveTo(x, y);
+        else trace.lineTo(x, y);
+      }
+      trace.stroke();
+    }
+
     const slider = document.getElementById('simPowerSlider');
-    const buttons = simControls.querySelectorAll('[data-watts]');
+    const buttons = liveControls.querySelectorAll('[data-watts]');
     const fill = document.getElementById('powerMeterFill');
     const billNote = document.getElementById('powerBillNote');
     const readings = Object.fromEntries(
@@ -377,7 +456,7 @@ ${monthlyKwh.toFixed(1)} kWh/mo · ${readings.powerBill.textContent}`;
       simStatus.classList.toggle('ok', !tripped);
       simStatus.textContent = tripped
         ? 'Overload opens the relay, cuts power to devices, and triggers a simulated phone alert.'
-        : 'Try the overload preset to see how the relay protects the circuit.';
+        : 'Swipe to change screens, or select an arrow.';
     }
 
     function setTestLoad(watts) {
@@ -1205,12 +1284,12 @@ ${monthlyKwh.toFixed(1)} kWh/mo · ${readings.powerBill.textContent}`;
     }
 
     if (mode === 'yujal') {
-      const fType = simState.fireType !== 'none' ? simState.fireType : (simState.fireActive ? 'smoke' : 'none');
+      const fType = simState.fireType;
       const isSmoke = fType === 'smoke';
       const isGas = fType === 'gas';
-      const alarm = isSmoke || isGas;
-      const ppm = isGas ? 860 : (isSmoke ? 720 : 110);
-      const alertTitle = isGas ? 'LPG GAS LEAK!' : (isSmoke ? 'SMOKE / FIRE!' : 'AIR SAFE');
+      const alarm = simState.fireDetected;
+      const ppm = alarm ? (isGas ? 860 : 720) : 110;
+      const alertTitle = alarm ? (isGas ? 'LPG GAS LEAK!' : 'SMOKE / FIRE!') : (simState.fireRising ? 'RISING...' : 'AIR SAFE');
 
       simStage.innerHTML = `
         <svg viewBox="0 0 680 330" xmlns="http://www.w3.org/2000/svg">
@@ -1225,7 +1304,7 @@ ${monthlyKwh.toFixed(1)} kWh/mo · ${readings.powerBill.textContent}`;
           <!-- 3D Kitchen Room Cutaway -->
           <polygon points="36,262 240,180 470,262 266,318" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
           <polygon points="36,262 240,180 240,46 36,128" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
-          <polygon points="240,180 470,262 470,128 240,46" fill="${alarm ? '#fef2f2' : '#f1f5f9'}" stroke="#64748b" stroke-width="1.5"/>
+          <polygon id="kitchenRightWall" points="240,180 470,262 470,128 240,46" fill="${alarm ? '#fef2f2' : '#f1f5f9'}" stroke="#64748b" stroke-width="1.5"/>
 
           <!-- Kitchen Counter + Stove + LPG Gas Cylinder -->
           <polygon points="88,248 214,198 276,222 150,272" fill="#e2e8f0" stroke="#64748b" stroke-width="1.4"/>
@@ -1236,51 +1315,41 @@ ${monthlyKwh.toFixed(1)} kWh/mo · ${readings.powerBill.textContent}`;
           <rect x="71" y="210" width="12" height="9" rx="2" fill="#991b1b"/>
           <text x="77" y="244" text-anchor="middle" fill="#ffffff" font-size="7.5" font-weight="800" font-family="sans-serif">LPG</text>
 
-          <!-- ANIMATED SMOKE CLOUDS (When Smoke button clicked) -->
-          ${isSmoke ? `
-            <g class="smoke-anim">
-              <circle cx="168" cy="210" r="18" fill="#64748b" opacity="0.55"/>
-              <circle cx="192" cy="186" r="24" fill="#475569" opacity="0.5"/>
-              <circle cx="176" cy="154" r="22" fill="#64748b" opacity="0.48"/>
-              <circle cx="204" cy="128" r="20" fill="#334155" opacity="0.45"/>
-              <path d="M168,224 Q152,190 176,160 Q196,134 190,104" fill="none" stroke="#475569" stroke-width="7" stroke-linecap="round" opacity="0.7"/>
-              <path d="M196,216 Q216,184 196,154 Q180,130 198,104" fill="none" stroke="#64748b" stroke-width="6" stroke-linecap="round" opacity="0.65"/>
-            </g>
-          ` : ''}
-
-          <!-- ANIMATED LPG GAS CLOUDS (When Gas button clicked) -->
-          ${isGas ? `
-            <g class="smoke-anim">
-              <circle cx="94" cy="200" r="20" fill="#facc15" opacity="0.5"/>
-              <circle cx="126" cy="176" r="24" fill="#a3e635" opacity="0.48"/>
-              <circle cx="158" cy="148" r="22" fill="#eab308" opacity="0.46"/>
-              <circle cx="188" cy="122" r="20" fill="#84cc16" opacity="0.45"/>
-              <path d="M84,212 Q108,180 142,158 Q174,136 196,104" fill="none" stroke="#eab308" stroke-width="7" stroke-linecap="round" stroke-dasharray="10 6" opacity="0.8"/>
-              <text x="128" y="182" text-anchor="middle" fill="#713f12" font-size="10" font-weight="800" font-family="monospace">LPG GAS</text>
-            </g>
-          ` : ''}
+          <!-- SLOWLY RISING SMOKE OR LPG GAS PLUME (Animated via JS to reach MQ-2 sensor!) -->
+          <g id="risingPlume" opacity="${(isSmoke || isGas) ? '1' : '0'}">
+            ${isSmoke ? `
+              <circle id="puff1" cx="176" cy="224" r="14" fill="#64748b" opacity="0.6"/>
+              <circle id="puff2" cx="186" cy="218" r="18" fill="#475569" opacity="0.52"/>
+              <circle id="puff3" cx="194" cy="212" r="21" fill="#64748b" opacity="0.46"/>
+              <circle id="puff4" cx="198" cy="206" r="17" fill="#334155" opacity="0.42"/>
+            ` : (isGas ? `
+              <circle id="puff1" cx="84" cy="212" r="14" fill="#facc15" opacity="0.58"/>
+              <circle id="puff2" cx="102" cy="206" r="18" fill="#a3e635" opacity="0.52"/>
+              <circle id="puff3" cx="118" cy="200" r="20" fill="#eab308" opacity="0.46"/>
+              <circle id="puff4" cx="132" cy="194" r="17" fill="#84cc16" opacity="0.44"/>
+            ` : '')}
+          </g>
 
           <!-- SINGLE CEILING MQ-2 SENSOR (Senses Both Smoke & Gas!) -->
           <g>
             <rect x="174" y="70" width="54" height="44" rx="8" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="2"/>
-            <circle cx="201" cy="92" r="14" fill="${alarm ? '#fca5a5' : '#cbd5e1'}" stroke="#0f172a" stroke-width="2"/>
-            <text x="201" y="61" text-anchor="middle" fill="#1e3a8a" font-size="10" font-weight="800" font-family="sans-serif">MQ-2 SENSOR (${ppm} PPM)</text>
+            <circle id="mq2Core" cx="201" cy="92" r="14" fill="${alarm ? '#fca5a5' : '#cbd5e1'}" stroke="#0f172a" stroke-width="2"/>
+            <text id="mq2Label" x="201" y="61" text-anchor="middle" fill="#1e3a8a" font-size="10" font-weight="800" font-family="sans-serif">MQ-2 SENSOR (${ppm} PPM)</text>
           </g>
 
           <!-- VERY BIG ALARM SIREN ON RIGHT WALL -->
           <g>
-            ${alarm ? '<circle cx="370" cy="158" r="88" fill="url(#bigAlarmGlow)" class="alarm-pulse"/>' : ''}
-            ${alarm ? `
+            <g id="bigAlarmWaves" opacity="${alarm ? '1' : '0'}">
+              <circle cx="370" cy="158" r="88" fill="url(#bigAlarmGlow)" class="alarm-pulse"/>
               <circle cx="370" cy="158" r="56" fill="none" stroke="#ef4444" stroke-width="3" stroke-dasharray="10 6" class="alarm-pulse"/>
               <circle cx="370" cy="158" r="72" fill="none" stroke="#f87171" stroke-width="2" stroke-dasharray="8 8" class="alarm-pulse"/>
-            ` : ''}
-            <circle cx="370" cy="158" r="42" fill="${alarm ? '#dc2626' : '#1e293b'}" stroke="${alarm ? '#fecaca' : '#475569'}" stroke-width="4" class="${alarm ? 'alarm-pulse' : ''}"/>
-            <circle cx="370" cy="158" r="24" fill="${alarm ? '#ef4444' : '#334155'}" stroke="#ffffff" stroke-width="2"/>
-            <text x="370" y="155" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="900" font-family="sans-serif">${alarm ? 'ALARM!' : 'SIREN'}</text>
-            <text x="370" y="169" text-anchor="middle" fill="${alarm ? '#fef08a' : '#94a3b8'}" font-size="8.5" font-weight="800" font-family="monospace">${alarm ? 'LOUD BEEP' : 'STANDBY'}</text>
-            <!-- Red & Green Indicator LEDs below Big Alarm -->
-            <circle cx="352" cy="214" r="8" fill="${alarm ? '#ef4444' : '#fecaca'}" class="${alarm ? 'alarm-pulse' : ''}"/>
-            <circle cx="388" cy="214" r="8" fill="${alarm ? '#dcfce7' : '#22c55e'}"/>
+            </g>
+            <circle id="bigAlarmBody" cx="370" cy="158" r="42" fill="${alarm ? '#dc2626' : '#1e293b'}" stroke="${alarm ? '#fecaca' : '#475569'}" stroke-width="4" class="${alarm ? 'alarm-pulse' : ''}"/>
+            <circle id="bigAlarmInner" cx="370" cy="158" r="24" fill="${alarm ? '#ef4444' : '#334155'}" stroke="#ffffff" stroke-width="2"/>
+            <text id="bigAlarmTitle" x="370" y="155" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="900" font-family="sans-serif">${alarm ? 'ALARM!' : 'SIREN'}</text>
+            <text id="bigAlarmSub" x="370" y="169" text-anchor="middle" fill="${alarm ? '#fef08a' : '#94a3b8'}" font-size="8.5" font-weight="800" font-family="monospace">${alarm ? 'LOUD BEEP' : 'STANDBY'}</text>
+            <circle id="fireRedLed" cx="352" cy="214" r="8" fill="${alarm ? '#ef4444' : '#fecaca'}" class="${alarm ? 'alarm-pulse' : ''}"/>
+            <circle id="fireGreenLed" cx="388" cy="214" r="8" fill="${alarm ? '#dcfce7' : '#22c55e'}"/>
           </g>
 
           <!-- MOBILE ALERT SCREEN (Right Side) -->
@@ -1290,63 +1359,114 @@ ${monthlyKwh.toFixed(1)} kWh/mo · ${readings.powerBill.textContent}`;
             <rect x="8" y="22" width="132" height="226" rx="14" fill="#ffffff"/>
             <text x="74" y="42" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="800" font-family="sans-serif">Safety Alert App</text>
 
-            <!-- Live Alert Banner -->
-            <rect x="16" y="54" width="116" height="58" rx="10" fill="${alarm ? '#fef2f2' : '#ecfdf5'}" stroke="${alarm ? '#ef4444' : '#10b981'}" stroke-width="1.8" class="${alarm ? 'alarm-pulse' : ''}"/>
-            <text x="74" y="76" text-anchor="middle" fill="${alarm ? '#b91c1c' : '#065f46'}" font-size="10.5" font-weight="900" font-family="sans-serif">${alertTitle}</text>
-            <text x="74" y="95" text-anchor="middle" fill="${alarm ? '#dc2626' : '#047857'}" font-size="9" font-weight="700" font-family="monospace">MQ-2: ${ppm} PPM</text>
+            <rect id="phoneFireBox" x="16" y="54" width="116" height="58" rx="10" fill="${alarm ? '#fef2f2' : '#ecfdf5'}" stroke="${alarm ? '#ef4444' : '#10b981'}" stroke-width="1.8" class="${alarm ? 'alarm-pulse' : ''}"/>
+            <text id="phoneFireTitle" x="74" y="76" text-anchor="middle" fill="${alarm ? '#b91c1c' : '#065f46'}" font-size="10.5" font-weight="900" font-family="sans-serif">${alertTitle}</text>
+            <text id="phoneFirePpm" x="74" y="95" text-anchor="middle" fill="${alarm ? '#dc2626' : '#047857'}" font-size="9" font-weight="700" font-family="monospace">MQ-2: ${ppm} PPM</text>
 
-            <!-- Emergency Actions List -->
             <rect x="16" y="122" width="116" height="68" rx="9" fill="#f8fafc" stroke="#e2e8f0"/>
-            <text x="24" y="140" fill="#334155" font-size="8.5" font-weight="700" font-family="sans-serif">${alarm ? '• Big Alarm: ACTIVE' : '• Sensor: Monitoring'}</text>
-            <text x="24" y="156" fill="#334155" font-size="8.5" font-weight="700" font-family="sans-serif">${alarm ? '• Door: AUTO-OPEN' : '• Buzzer: Standby'}</text>
-            <text x="24" y="172" fill="#334155" font-size="8.5" font-weight="700" font-family="sans-serif">${alarm ? '• Push Alert: SENT!' : '• 9V Backup: Ready'}</text>
+            <text id="phoneFireL1" x="24" y="140" fill="#334155" font-size="8.5" font-weight="700" font-family="sans-serif">${alarm ? '• Big Alarm: ACTIVE' : '• Sensor: Monitoring'}</text>
+            <text id="phoneFireL2" x="24" y="156" fill="#334155" font-size="8.5" font-weight="700" font-family="sans-serif">${alarm ? '• Door: AUTO-OPEN' : '• Buzzer: Standby'}</text>
+            <text id="phoneFireL3" x="24" y="172" fill="#334155" font-size="8.5" font-weight="700" font-family="sans-serif">${alarm ? '• Push Alert: SENT!' : '• 9V Backup: Ready'}</text>
 
-            <!-- Silence / Reset Button on Phone -->
             <g id="phoneFireResetBtn" style="cursor:pointer;">
-              <rect x="18" y="200" width="112" height="34" rx="9" fill="${alarm ? '#dc2626' : '#0f172a'}"/>
-              <text x="74" y="221" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">${alarm ? 'Silence &amp; Clear' : 'System Safe'}</text>
+              <rect id="phoneFireBtnRect" x="18" y="200" width="112" height="34" rx="9" fill="${alarm ? '#dc2626' : '#0f172a'}"/>
+              <text id="phoneFireBtnText" x="74" y="221" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">${alarm ? 'Silence &amp; Clear' : 'System Safe'}</text>
             </g>
           </g>
         </svg>
       `;
 
-      document.getElementById('phoneFireResetBtn').addEventListener('click', () => {
+      function clearFireSim() {
+        if (fireAnimRaf) { cancelAnimationFrame(fireAnimRaf); fireAnimRaf = null; }
         stopBuzzerAlarm();
         simState.fireActive = false;
         simState.fireType = 'none';
+        simState.fireRising = false;
+        simState.fireDetected = false;
         renderSimulation();
-      });
+      }
+
+      function launchSlowPlume(type) {
+        if (fireAnimRaf) { cancelAnimationFrame(fireAnimRaf); fireAnimRaf = null; }
+        stopBuzzerAlarm();
+        simState.fireType = type;
+        simState.fireRising = true;
+        simState.fireDetected = false;
+        simState.fireActive = false;
+        renderSimulation();
+
+        const startTime = performance.now();
+        const durationMs = 2600; // Smooth 2.6-second rise until plume reaches ceiling MQ-2 sensor!
+        const targetPpm = type === 'gas' ? 860 : 720;
+
+        // Start & target coordinates for the 4 rising puffs
+        const startPts = type === 'gas'
+          ? [[84, 212], [92, 216], [100, 220], [88, 224]]
+          : [[172, 228], [182, 232], [192, 228], [178, 236]];
+        const endPts = [[201, 106], [192, 134], [206, 158], [196, 182]];
+
+        function step(now) {
+          const p = Math.min(1, (now - startTime) / durationMs);
+          // Ease out gently
+          const e = 1 - Math.pow(1 - p, 2);
+
+          for (let i = 0; i < 4; i++) {
+            const el = document.getElementById(`puff${i + 1}`);
+            if (!el) return;
+            const localP = Math.max(0, Math.min(1, (e - i * 0.08) / (1 - i * 0.08)));
+            const cx = startPts[i][0] + (endPts[i][0] - startPts[i][0]) * localP;
+            const cy = startPts[i][1] + (endPts[i][1] - startPts[i][1]) * localP;
+            el.setAttribute('cx', cx.toFixed(1));
+            el.setAttribute('cy', cy.toFixed(1));
+            el.setAttribute('r', (10 + localP * 14).toFixed(1));
+          }
+
+          // PPM stays low until plume approaches sensor, then climbs!
+          const livePpm = p < 0.72
+            ? Math.round(110 + p * 120)
+            : Math.round(200 + ((p - 0.72) / 0.28) * (targetPpm - 200));
+
+          const mq2Label = document.getElementById('mq2Label');
+          const phoneFirePpm = document.getElementById('phoneFirePpm');
+          if (mq2Label) mq2Label.textContent = `MQ-2 SENSOR (${livePpm} PPM)`;
+          if (phoneFirePpm) phoneFirePpm.textContent = `MQ-2: ${livePpm} PPM`;
+
+          if (p < 1) {
+            simStatus.className = 'sim-status';
+            simStatus.textContent = `${type === 'gas' ? 'LPG Gas' : 'Smoke'} rising slowly toward ceiling MQ-2 sensor… (${livePpm} PPM)`;
+            fireAnimRaf = requestAnimationFrame(step);
+          } else {
+            // Plume reached ceiling MQ-2 sensor -> TRIGGER BIG ALARM & BEEP!
+            fireAnimRaf = null;
+            simState.fireRising = false;
+            simState.fireDetected = true;
+            simState.fireActive = true;
+            startBuzzerAlarm();
+            renderSimulation();
+          }
+        }
+        fireAnimRaf = requestAnimationFrame(step);
+      }
+
+      document.getElementById('phoneFireResetBtn').addEventListener('click', clearFireSim);
 
       simControls.innerHTML = `
         <button type="button" class="sim-btn danger ${isSmoke ? 'active' : ''}" id="simSmokeBtn">1. Release Smoke</button>
         <button type="button" class="sim-btn danger ${isGas ? 'active' : ''}" id="simGasBtn">2. Release LPG Gas</button>
         <button type="button" class="sim-btn" id="simFireClearBtn">Clear &amp; Silence Alarm</button>
       `;
-      document.getElementById('simSmokeBtn').onclick = () => {
-        simState.fireType = 'smoke';
-        simState.fireActive = true;
-        startBuzzerAlarm();
-        renderSimulation();
-      };
-      document.getElementById('simGasBtn').onclick = () => {
-        simState.fireType = 'gas';
-        simState.fireActive = true;
-        startBuzzerAlarm();
-        renderSimulation();
-      };
-      document.getElementById('simFireClearBtn').onclick = () => {
-        stopBuzzerAlarm();
-        simState.fireType = 'none';
-        simState.fireActive = false;
-        renderSimulation();
-      };
+      document.getElementById('simSmokeBtn').onclick = () => launchSlowPlume('smoke');
+      document.getElementById('simGasBtn').onclick = () => launchSlowPlume('gas');
+      document.getElementById('simFireClearBtn').onclick = clearFireSim;
 
       if (alarm) {
         simStatus.classList.add('alert');
-        simStatus.textContent = `${isGas ? 'LPG GAS LEAK (860 PPM)' : 'SMOKE DETECTED (720 PPM)'} · BIG ALARM SOUNDING · Mobile Alert Sent!`;
+        simStatus.textContent = `${isGas ? 'LPG GAS REACHED MQ-2 (860 PPM)' : 'SMOKE REACHED MQ-2 (720 PPM)'} · BIG ALARM BEEPING · Mobile Alert Sent!`;
+      } else if (simState.fireRising) {
+        simStatus.textContent = `${isGas ? 'LPG Gas' : 'Smoke'} rising slowly toward ceiling MQ-2 sensor…`;
       } else {
         simStatus.classList.add('ok');
-        simStatus.textContent = 'Kitchen Safe (110 PPM) · Click "Release Smoke" or "Release LPG Gas" to test MQ-2!';
+        simStatus.textContent = 'Kitchen Safe (110 PPM) · Click "Release Smoke" or "Release LPG Gas" to watch it rise to MQ-2!';
       }
       return;
     }
