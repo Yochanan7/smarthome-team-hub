@@ -98,7 +98,8 @@
     gateCarIn: false,
     carProgress: 0.08, // 0.0 (far outside) -> 0.5 (under gate) -> 1.0 (parked inside)
     powerWatts: 420,
-    fireActive: false
+    fireActive: false,
+    fireType: 'none' // 'none' | 'smoke' | 'gas'
   };
 
   function isPersonInsideRoom(x, y) {
@@ -1204,50 +1205,148 @@ ${monthlyKwh.toFixed(1)} kWh/mo · ${readings.powerBill.textContent}`;
     }
 
     if (mode === 'yujal') {
-      const fire = simState.fireActive;
+      const fType = simState.fireType !== 'none' ? simState.fireType : (simState.fireActive ? 'smoke' : 'none');
+      const isSmoke = fType === 'smoke';
+      const isGas = fType === 'gas';
+      const alarm = isSmoke || isGas;
+      const ppm = isGas ? 860 : (isSmoke ? 720 : 110);
+      const alertTitle = isGas ? 'LPG GAS LEAK!' : (isSmoke ? 'SMOKE / FIRE!' : 'AIR SAFE');
+
       simStage.innerHTML = `
-        <svg viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg">
-          <rect width="680" height="320" fill="#f8fafc"/>
-          <polygon points="90,255 280,175 470,255 280,312" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
-          <polygon points="90,255 280,175 280,58 90,138" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
-          <polygon points="280,175 470,255 470,138 280,58" fill="${fire ? '#fef2f2' : '#f1f5f9'}" stroke="#64748b" stroke-width="1.5"/>
-          <!-- Stove -->
-          <polygon points="155,244 245,206 300,229 210,267" fill="#cbd5e1" stroke="#64748b" stroke-width="1.4"/>
-          ${fire ? `
+        <svg viewBox="0 0 680 330" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="bigAlarmGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ef4444" stop-opacity="0.55"/>
+              <stop offset="100%" stop-color="#ef4444" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="680" height="330" fill="#f8fafc"/>
+
+          <!-- 3D Kitchen Room Cutaway -->
+          <polygon points="36,262 240,180 470,262 266,318" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+          <polygon points="36,262 240,180 240,46 36,128" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+          <polygon points="240,180 470,262 470,128 240,46" fill="${alarm ? '#fef2f2' : '#f1f5f9'}" stroke="#64748b" stroke-width="1.5"/>
+
+          <!-- Kitchen Counter + Stove + LPG Gas Cylinder -->
+          <polygon points="88,248 214,198 276,222 150,272" fill="#e2e8f0" stroke="#64748b" stroke-width="1.4"/>
+          <ellipse cx="164" cy="236" rx="22" ry="10" fill="#334155"/>
+          <ellipse cx="212" cy="218" rx="18" ry="8" fill="#334155"/>
+          <!-- Red LPG Gas Cylinder beside counter -->
+          <rect x="64" y="218" width="26" height="44" rx="8" fill="#dc2626" stroke="#991b1b" stroke-width="1.4"/>
+          <rect x="71" y="210" width="12" height="9" rx="2" fill="#991b1b"/>
+          <text x="77" y="244" text-anchor="middle" fill="#ffffff" font-size="7.5" font-weight="800" font-family="sans-serif">LPG</text>
+
+          <!-- ANIMATED SMOKE CLOUDS (When Smoke button clicked) -->
+          ${isSmoke ? `
             <g class="smoke-anim">
-              <path d="M222,222 Q208,188 228,162 Q242,140 226,118" fill="none" stroke="#64748b" stroke-width="6" stroke-linecap="round"/>
-              <path d="M242,228 Q258,192 240,166 Q226,144 244,122" fill="none" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="168" cy="210" r="18" fill="#64748b" opacity="0.55"/>
+              <circle cx="192" cy="186" r="24" fill="#475569" opacity="0.5"/>
+              <circle cx="176" cy="154" r="22" fill="#64748b" opacity="0.48"/>
+              <circle cx="204" cy="128" r="20" fill="#334155" opacity="0.45"/>
+              <path d="M168,224 Q152,190 176,160 Q196,134 190,104" fill="none" stroke="#475569" stroke-width="7" stroke-linecap="round" opacity="0.7"/>
+              <path d="M196,216 Q216,184 196,154 Q180,130 198,104" fill="none" stroke="#64748b" stroke-width="6" stroke-linecap="round" opacity="0.65"/>
             </g>
           ` : ''}
-          <!-- MQ-2 Sensor -->
-          <rect x="210" y="86" width="44" height="40" rx="6" fill="#2563eb"/>
-          <circle cx="232" cy="106" r="13" fill="${fire ? '#fca5a5' : '#cbd5e1'}" stroke="#1e3a8a" stroke-width="2"/>
-          <text x="232" y="76" text-anchor="middle" fill="#1e3a8a" font-size="10" font-weight="700" font-family="sans-serif">MQ-2 (${fire ? '680 PPM' : '110 PPM'})</text>
-          <!-- Buzzer + LEDs -->
-          <circle cx="348" cy="126" r="18" fill="#111827" stroke="${fire ? '#ef4444' : '#475569'}" stroke-width="3" class="${fire ? 'alarm-pulse' : ''}"/>
-          <text x="348" y="130" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="sans-serif">BUZZ</text>
-          <circle cx="394" cy="116" r="10" fill="${fire ? '#ef4444' : '#fecaca'}" class="${fire ? 'alarm-pulse' : ''}"/>
-          <circle cx="422" cy="126" r="10" fill="${fire ? '#dcfce7' : '#22c55e'}"/>
-          <!-- Right Status Box -->
-          <rect x="498" y="84" width="156" height="170" rx="12" fill="${fire ? '#fef2f2' : '#ffffff'}" stroke="${fire ? '#f87171' : '#cbd5e1'}" stroke-width="1.8"/>
-          <text x="576" y="114" text-anchor="middle" fill="${fire ? '#b91c1c' : '#065f46'}" font-size="11" font-weight="800" font-family="sans-serif">${fire ? 'FIRE ALARM ON!' : 'AIR SAFE (OK)'}</text>
-          <text x="576" y="142" text-anchor="middle" fill="#334155" font-size="9.5" font-family="sans-serif">${fire ? '• Buzzer Ringing' : '• Green LED Active'}</text>
-          <text x="576" y="164" text-anchor="middle" fill="#334155" font-size="9.5" font-family="sans-serif">${fire ? '• Door Auto-Unlocked' : '• Monitoring Smoke'}</text>
-          <text x="576" y="186" text-anchor="middle" fill="#334155" font-size="9.5" font-family="sans-serif">${fire ? '• Phone Alert Sent' : '• 9V Backup Ready'}</text>
-          <rect x="524" y="208" width="104" height="28" rx="6" fill="#111827"/>
-          <text x="576" y="226" text-anchor="middle" fill="#fde047" font-size="9.5" font-weight="700" font-family="monospace">${fire ? '680 PPM' : '110 PPM'}</text>
+
+          <!-- ANIMATED LPG GAS CLOUDS (When Gas button clicked) -->
+          ${isGas ? `
+            <g class="smoke-anim">
+              <circle cx="94" cy="200" r="20" fill="#facc15" opacity="0.5"/>
+              <circle cx="126" cy="176" r="24" fill="#a3e635" opacity="0.48"/>
+              <circle cx="158" cy="148" r="22" fill="#eab308" opacity="0.46"/>
+              <circle cx="188" cy="122" r="20" fill="#84cc16" opacity="0.45"/>
+              <path d="M84,212 Q108,180 142,158 Q174,136 196,104" fill="none" stroke="#eab308" stroke-width="7" stroke-linecap="round" stroke-dasharray="10 6" opacity="0.8"/>
+              <text x="128" y="182" text-anchor="middle" fill="#713f12" font-size="10" font-weight="800" font-family="monospace">LPG GAS</text>
+            </g>
+          ` : ''}
+
+          <!-- SINGLE CEILING MQ-2 SENSOR (Senses Both Smoke & Gas!) -->
+          <g>
+            <rect x="174" y="70" width="54" height="44" rx="8" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="2"/>
+            <circle cx="201" cy="92" r="14" fill="${alarm ? '#fca5a5' : '#cbd5e1'}" stroke="#0f172a" stroke-width="2"/>
+            <text x="201" y="61" text-anchor="middle" fill="#1e3a8a" font-size="10" font-weight="800" font-family="sans-serif">MQ-2 SENSOR (${ppm} PPM)</text>
+          </g>
+
+          <!-- VERY BIG ALARM SIREN ON RIGHT WALL -->
+          <g>
+            ${alarm ? '<circle cx="370" cy="158" r="88" fill="url(#bigAlarmGlow)" class="alarm-pulse"/>' : ''}
+            ${alarm ? `
+              <circle cx="370" cy="158" r="56" fill="none" stroke="#ef4444" stroke-width="3" stroke-dasharray="10 6" class="alarm-pulse"/>
+              <circle cx="370" cy="158" r="72" fill="none" stroke="#f87171" stroke-width="2" stroke-dasharray="8 8" class="alarm-pulse"/>
+            ` : ''}
+            <circle cx="370" cy="158" r="42" fill="${alarm ? '#dc2626' : '#1e293b'}" stroke="${alarm ? '#fecaca' : '#475569'}" stroke-width="4" class="${alarm ? 'alarm-pulse' : ''}"/>
+            <circle cx="370" cy="158" r="24" fill="${alarm ? '#ef4444' : '#334155'}" stroke="#ffffff" stroke-width="2"/>
+            <text x="370" y="155" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="900" font-family="sans-serif">${alarm ? 'ALARM!' : 'SIREN'}</text>
+            <text x="370" y="169" text-anchor="middle" fill="${alarm ? '#fef08a' : '#94a3b8'}" font-size="8.5" font-weight="800" font-family="monospace">${alarm ? 'LOUD BEEP' : 'STANDBY'}</text>
+            <!-- Red & Green Indicator LEDs below Big Alarm -->
+            <circle cx="352" cy="214" r="8" fill="${alarm ? '#ef4444' : '#fecaca'}" class="${alarm ? 'alarm-pulse' : ''}"/>
+            <circle cx="388" cy="214" r="8" fill="${alarm ? '#dcfce7' : '#22c55e'}"/>
+          </g>
+
+          <!-- MOBILE ALERT SCREEN (Right Side) -->
+          <g transform="translate(508, 34)">
+            <rect x="0" y="0" width="148" height="260" rx="22" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+            <rect x="50" y="9" width="48" height="5" rx="2.5" fill="#334155"/>
+            <rect x="8" y="22" width="132" height="226" rx="14" fill="#ffffff"/>
+            <text x="74" y="42" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="800" font-family="sans-serif">Safety Alert App</text>
+
+            <!-- Live Alert Banner -->
+            <rect x="16" y="54" width="116" height="58" rx="10" fill="${alarm ? '#fef2f2' : '#ecfdf5'}" stroke="${alarm ? '#ef4444' : '#10b981'}" stroke-width="1.8" class="${alarm ? 'alarm-pulse' : ''}"/>
+            <text x="74" y="76" text-anchor="middle" fill="${alarm ? '#b91c1c' : '#065f46'}" font-size="10.5" font-weight="900" font-family="sans-serif">${alertTitle}</text>
+            <text x="74" y="95" text-anchor="middle" fill="${alarm ? '#dc2626' : '#047857'}" font-size="9" font-weight="700" font-family="monospace">MQ-2: ${ppm} PPM</text>
+
+            <!-- Emergency Actions List -->
+            <rect x="16" y="122" width="116" height="68" rx="9" fill="#f8fafc" stroke="#e2e8f0"/>
+            <text x="24" y="140" fill="#334155" font-size="8.5" font-weight="700" font-family="sans-serif">${alarm ? '• Big Alarm: ACTIVE' : '• Sensor: Monitoring'}</text>
+            <text x="24" y="156" fill="#334155" font-size="8.5" font-weight="700" font-family="sans-serif">${alarm ? '• Door: AUTO-OPEN' : '• Buzzer: Standby'}</text>
+            <text x="24" y="172" fill="#334155" font-size="8.5" font-weight="700" font-family="sans-serif">${alarm ? '• Push Alert: SENT!' : '• 9V Backup: Ready'}</text>
+
+            <!-- Silence / Reset Button on Phone -->
+            <g id="phoneFireResetBtn" style="cursor:pointer;">
+              <rect x="18" y="200" width="112" height="34" rx="9" fill="${alarm ? '#dc2626' : '#0f172a'}"/>
+              <text x="74" y="221" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">${alarm ? 'Silence &amp; Clear' : 'System Safe'}</text>
+            </g>
+          </g>
         </svg>
       `;
+
+      document.getElementById('phoneFireResetBtn').addEventListener('click', () => {
+        stopBuzzerAlarm();
+        simState.fireActive = false;
+        simState.fireType = 'none';
+        renderSimulation();
+      });
+
       simControls.innerHTML = `
-        <button type="button" class="sim-btn danger ${fire ? 'active' : ''}" id="simFireBtn">${fire ? 'Clear Smoke (Reset)' : 'Simulate Smoke / Gas Leak'}</button>
+        <button type="button" class="sim-btn danger ${isSmoke ? 'active' : ''}" id="simSmokeBtn">1. Release Smoke</button>
+        <button type="button" class="sim-btn danger ${isGas ? 'active' : ''}" id="simGasBtn">2. Release LPG Gas</button>
+        <button type="button" class="sim-btn" id="simFireClearBtn">Clear &amp; Silence Alarm</button>
       `;
-      document.getElementById('simFireBtn').onclick = () => { simState.fireActive = !simState.fireActive; renderSimulation(); };
-      if (fire) {
+      document.getElementById('simSmokeBtn').onclick = () => {
+        simState.fireType = 'smoke';
+        simState.fireActive = true;
+        startBuzzerAlarm();
+        renderSimulation();
+      };
+      document.getElementById('simGasBtn').onclick = () => {
+        simState.fireType = 'gas';
+        simState.fireActive = true;
+        startBuzzerAlarm();
+        renderSimulation();
+      };
+      document.getElementById('simFireClearBtn').onclick = () => {
+        stopBuzzerAlarm();
+        simState.fireType = 'none';
+        simState.fireActive = false;
+        renderSimulation();
+      };
+
+      if (alarm) {
         simStatus.classList.add('alert');
-        simStatus.textContent = 'SMOKE 680 PPM · Buzzer + Red LED ON · Door Unlocked + Phone Alert!';
+        simStatus.textContent = `${isGas ? 'LPG GAS LEAK (860 PPM)' : 'SMOKE DETECTED (720 PPM)'} · BIG ALARM SOUNDING · Mobile Alert Sent!`;
       } else {
         simStatus.classList.add('ok');
-        simStatus.textContent = 'Kitchen Air Normal (110 PPM) · Green LED ON · MQ-2 Active';
+        simStatus.textContent = 'Kitchen Safe (110 PPM) · Click "Release Smoke" or "Release LPG Gas" to test MQ-2!';
       }
       return;
     }
