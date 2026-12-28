@@ -133,113 +133,126 @@
 
       <!-- PROTOTYPE BLUEPRINT VIEW -->
       <section id="blueprintView" class="view hidden">
-        <!-- Final Physical Real-Life Prototype Model (Interactive Simulation) -->
-        <div id="finalModelCard" class="final-model-card">
-          <div class="final-model-head">
-            <div>
-              <span class="label-muted">Interactive Prototype Simulation</span>
-              <div id="finalModelTitle" class="final-model-title">Complete 5-Subsystem Smart Home Tabletop Build</div>
+        <div class="bp-desktop-grid">
+          <div class="bp-col-left">
+            <!-- Final Physical Real-Life Prototype Model (Interactive Simulation) -->
+            <div id="finalModelCard" class="final-model-card">
+              <div class="final-model-head">
+                <div>
+                  <span class="label-muted">Interactive Prototype Simulation</span>
+                  <div id="finalModelTitle" class="final-model-title">Complete 5-Subsystem Smart Home Tabletop Build</div>
+                </div>
+                <span class="sim-live-tag">Interactive</span>
+              </div>
+              <div id="finalModelSubTabs" class="final-sub-tabs">
+                <button type="button" id="btnModelFull" class="final-sub-pill active" data-model="all">Full House</button>
+                <button type="button" id="btnModelSub" class="final-sub-pill" data-model="sub">Smart Lighting</button>
+              </div>
+              <div id="simStage" class="sim-stage"></div>
+              <div id="simControls" class="sim-controls"></div>
+              <div id="simStatus" class="sim-status"></div>
             </div>
-            <span class="sim-live-tag">Interactive</span>
-          </div>
-          <div id="finalModelSubTabs" class="final-sub-tabs">
-            <button type="button" id="btnModelFull" class="final-sub-pill active" data-model="all">Full House</button>
-            <button type="button" id="btnModelSub" class="final-sub-pill" data-model="sub">Smart Lighting</button>
-          </div>
-          <div id="simStage" class="sim-stage"></div>
-          <div id="simControls" class="sim-controls"></div>
-          <div id="simStatus" class="sim-status"></div>
-        </div>
 
-        <div class="bp-member-tabs" id="bpMemberTabs"></div>
-        <div id="bpContent" class="bp-content"></div>
+            <div class="bp-member-tabs" id="bpMemberTabs"></div>
+          </div>
+
+          <div class="bp-col-right">
+            <div id="bpContent" class="bp-content"></div>
+          </div>
+        </div>
       </section>
 
       <!-- DEADLINES & COURSEWORK INFO VIEW -->
       <section id="deadlinesView" class="view hidden">
-        <!-- Live Countdown Hero -->
-        <div id="countdownHero" class="timer-hero-card">
-          <div class="timer-hero-top">
-            <div>
-              <span class="label-muted">Next Deadline</span>
-              <div id="nextDeadlineTitle" class="timer-next-title">—</div>
+        <div class="dl-desktop-grid">
+          <div class="dl-col">
+            <!-- Live Countdown Hero -->
+            <div id="countdownHero" class="timer-hero-card">
+              <div class="timer-hero-top">
+                <div>
+                  <span class="label-muted">Next Deadline</span>
+                  <div id="nextDeadlineTitle" class="timer-next-title">—</div>
+                </div>
+                <span id="nextDeadlineWeight" class="weight-badge">—</span>
+              </div>
+              <div class="timer-grid">
+                <div class="timer-box">
+                  <div id="cdDays" class="timer-num">00</div>
+                  <div class="timer-unit">Days</div>
+                </div>
+                <div class="timer-box">
+                  <div id="cdHours" class="timer-num">00</div>
+                  <div class="timer-unit">Hrs</div>
+                </div>
+                <div class="timer-box">
+                  <div id="cdMins" class="timer-num">00</div>
+                  <div class="timer-unit">Min</div>
+                </div>
+                <div class="timer-box">
+                  <div id="cdSecs" class="timer-num">00</div>
+                  <div class="timer-unit">Sec</div>
+                </div>
+              </div>
+              <div id="nextDeadlineDateLine" class="timer-date-line"></div>
             </div>
-            <span id="nextDeadlineWeight" class="weight-badge">—</span>
+
+            <!-- Deadlines List -->
+            <div class="section-header">
+              <h2>Milestones &amp; Deadlines</h2>
+              <span class="hint-text">Tap date to edit</span>
+            </div>
+            <div id="deadlinesList" class="item-list"></div>
+
+            <!-- Add Deadline Form -->
+            <form id="addDeadlineForm" class="add-item-form">
+              <input id="newDeadlineTitle" type="text" placeholder="Add milestone (e.g. Tutor Check-in)" required />
+              <div class="price-input-row">
+                <input id="newDeadlineDate" type="date" required />
+                <button type="submit" class="primary-btn">Add</button>
+              </div>
+            </form>
           </div>
-          <div class="timer-grid">
-            <div class="timer-box">
-              <div id="cdDays" class="timer-num">00</div>
-              <div class="timer-unit">Days</div>
+
+          <div class="dl-col">
+            <!-- Marking Criteria (From LMU Coursework Brief) -->
+            <div class="bp-section-card">
+              <div class="bp-section-title">Marking Criteria (50% of Module Mark)</div>
+              <div class="marks-list">
+                <div class="mark-row">
+                  <div class="mark-head"><span>Initial Proposal (Week 5)</span><strong>10%</strong></div>
+                  <div class="mark-bar"><div style="width:10%"></div></div>
+                </div>
+                <div class="mark-row">
+                  <div class="mark-head"><span>System Development Report</span><strong>40%</strong></div>
+                  <div class="mark-bar"><div style="width:40%"></div></div>
+                </div>
+                <div class="mark-row">
+                  <div class="mark-head"><span>Application Implementation (Demo)</span><strong>40%</strong></div>
+                  <div class="mark-bar"><div style="width:40%"></div></div>
+                </div>
+                <div class="mark-row">
+                  <div class="mark-head"><span>Presentation of the Project</span><strong>10%</strong></div>
+                  <div class="mark-bar"><div style="width:10%"></div></div>
+                </div>
+              </div>
             </div>
-            <div class="timer-box">
-              <div id="cdHours" class="timer-num">00</div>
-              <div class="timer-unit">Hrs</div>
+
+            <!-- Critical Safety & Prototype Rules -->
+            <div class="safety-card">
+              <div class="safety-title">Important Prototype &amp; Safety Rules</div>
+              <ul class="safety-list">
+                <li><strong>AC Safety Ban:</strong> AC mains can kill and is strictly banned if exposed without proper safety. Prefer 5V/12V DC prototype loads or tutor-approved isolation.</li>
+                <li><strong>Required Hardware:</strong> Minimum 1 microcontroller (ESP32), 1 sensor, and 1 actuator working together.</li>
+                <li><strong>Tutor Approval:</strong> Max budget/price and system complexity must be approved by the module tutor.</li>
+              </ul>
             </div>
-            <div class="timer-box">
-              <div id="cdMins" class="timer-num">00</div>
-              <div class="timer-unit">Min</div>
-            </div>
-            <div class="timer-box">
-              <div id="cdSecs" class="timer-num">00</div>
-              <div class="timer-unit">Sec</div>
+
+            <!-- Report Formatting Checklist -->
+            <div class="bp-section-card">
+              <div class="bp-section-title">Report Required Sections Checklist</div>
+              <div id="reportChecklistList" class="item-list" style="border:none;border-radius:0;"></div>
             </div>
           </div>
-          <div id="nextDeadlineDateLine" class="timer-date-line"></div>
-        </div>
-
-        <!-- Deadlines List -->
-        <div class="section-header">
-          <h2>Milestones &amp; Deadlines</h2>
-          <span class="hint-text">Tap date to edit</span>
-        </div>
-        <div id="deadlinesList" class="item-list"></div>
-
-        <!-- Add Deadline Form -->
-        <form id="addDeadlineForm" class="add-item-form">
-          <input id="newDeadlineTitle" type="text" placeholder="Add milestone (e.g. Tutor Check-in)" required />
-          <div class="price-input-row">
-            <input id="newDeadlineDate" type="date" required />
-            <button type="submit" class="primary-btn">Add</button>
-          </div>
-        </form>
-
-        <!-- Marking Criteria (From LMU Coursework Brief) -->
-        <div class="bp-section-card">
-          <div class="bp-section-title">Marking Criteria (50% of Module Mark)</div>
-          <div class="marks-list">
-            <div class="mark-row">
-              <div class="mark-head"><span>Initial Proposal (Week 5)</span><strong>10%</strong></div>
-              <div class="mark-bar"><div style="width:10%"></div></div>
-            </div>
-            <div class="mark-row">
-              <div class="mark-head"><span>System Development Report</span><strong>40%</strong></div>
-              <div class="mark-bar"><div style="width:40%"></div></div>
-            </div>
-            <div class="mark-row">
-              <div class="mark-head"><span>Application Implementation (Demo)</span><strong>40%</strong></div>
-              <div class="mark-bar"><div style="width:40%"></div></div>
-            </div>
-            <div class="mark-row">
-              <div class="mark-head"><span>Presentation of the Project</span><strong>10%</strong></div>
-              <div class="mark-bar"><div style="width:10%"></div></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Critical Safety & Prototype Rules -->
-        <div class="safety-card">
-          <div class="safety-title">Important Prototype &amp; Safety Rules</div>
-          <ul class="safety-list">
-            <li><strong>AC Safety Ban:</strong> AC mains can kill and is strictly banned if exposed without proper safety. Prefer 5V/12V DC prototype loads or tutor-approved isolation.</li>
-            <li><strong>Required Hardware:</strong> Minimum 1 microcontroller (ESP32), 1 sensor, and 1 actuator working together.</li>
-            <li><strong>Tutor Approval:</strong> Max budget/price and system complexity must be approved by the module tutor.</li>
-          </ul>
-        </div>
-
-        <!-- Report Formatting Checklist -->
-        <div class="bp-section-card">
-          <div class="bp-section-title">Report Required Sections Checklist</div>
-          <div id="reportChecklistList" class="item-list" style="border:none;border-radius:0;"></div>
         </div>
       </section>
     </main>
