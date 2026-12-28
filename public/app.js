@@ -543,18 +543,138 @@
     return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
 
+  let storageMode = 'server'; // 'server' | 'firebase' | 'local'
+  let firebaseDbBase = '';
+  const FIREBASE_CANDIDATES = [
+    'https://smarthome-iic-2026-default-rtdb.asia-southeast1.firebasedatabase.app',
+    'https://smarthome-iic-2026-default-rtdb.firebaseio.com'
+  ];
+
+  async function detectBackend() {
+    // 1. Try local/Render Node.js API
+    try {
+      const r = await fetch('/api/state', { cache: 'no-store' });
+      if (r.ok && (r.headers.get('content-type') || '').includes('application/json')) {
+        const data = await r.json();
+        if (data && data.state && Array.isArray(data.state.members)) {
+          storageMode = 'server';
+          return data;
+        }
+      }
+    } catch {}
+
+    // 2. Try Firebase Realtime Database (permanent multi-device cloud sync)
+    for (const base of FIREBASE_CANDIDATES) {
+      try {
+        const r = await fetch(`${base}/smarthome_hub_state.json`, { cache: 'no-store' });
+        if (r.ok) {
+          firebaseDbBase = base;
+          storageMode = 'firebase';
+          const remote = await r.json();
+          if (remote && Array.isArray(remote.members)) {
+            return { version: 'fb', state: remote };
+          }
+          const def = await fetch('/default-state.json').then(x => x.json());
+          await fetch(`${base}/smarthome_hub_state.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(def)
+          }).catch(() => {});
+          return { version: 'fb', state: def };
+        }
+      } catch {}
+    }
+
+    // 3. Fallback: Static default-state.json + localStorage
+    storageMode = 'local';
+    try {
+      const cached = JSON.parse(localStorage.getItem('smarthome_local_state') || 'null');
+      if (cached && Array.isArray(cached.members)) {
+        return { version: 'local', state: cached };
+      }
+    } catch {}
+    const def = await fetch('/default-state.json').then(x => x.json());
+    localStorage.setItem('smarthome_local_state', JSON.stringify(def));
+    return { version: 'local', state: def };
+  }
+
+  async function persistClientState() {
+    localStorage.setItem('smarthome_local_state', JSON.stringify(appState));
+    if (storageMode === 'firebase' && firebaseDbBase) {
+      await fetch(`${firebaseDbBase}/smarthome_hub_state.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(appState)
+      });
+    }
+    renderAll();
+  }
+
   async function api(url, method = 'GET', body = null) {
-    const opts = { method, headers: {} };
-    if (body !== null) {
-      opts.headers['Content-Type'] = 'application/json';
-      opts.body = JSON.stringify(body);
+    if (storageMode === 'server') {
+      const opts = { method, headers: {} };
+      if (body !== null) {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(url, opts);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Request failed');
+      }
+      return res.json();
     }
-    const res = await fetch(url, opts);
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'Request failed');
+
+    // Handle mutations cleanly in Firebase / Local static mode
+    const taskMatch = url.match(/^\/api\/members\/([^/]+)\/tasks(?:\/([^/]+))?$/);
+    if (taskMatch) {
+      const m = appState.members.find(x => x.id === taskMatch[1]);
+      const tid = taskMatch[2];
+      if (!m) return {};
+      if (method === 'POST') m.tasks.push({ id: 't-' + Date.now(), title: body.title, done: false });
+      else if (method === 'PATCH') {
+        const t = m.tasks.find(x => x.id === tid);
+        if (t) { if (typeof body.done === 'boolean') t.done = body.done; if (body.title) t.title = body.title; }
+      } else if (method === 'DELETE') m.tasks = m.tasks.filter(x => x.id !== tid);
+      await persistClientState();
+      return { ok: true };
     }
-    return res.json();
+
+    const itemMatch = url.match(/^\/api\/members\/([^/]+)\/items(?:\/([^/]+))?$/);
+    if (itemMatch) {
+      const m = appState.members.find(x => x.id === itemMatch[1]);
+      const iid = itemMatch[2];
+      if (!m) return {};
+      if (method === 'POST') m.items.push({ id: 'i-' + Date.now(), name: body.name, price: Math.max(0, Math.round(Number(body.price) || 0)), bought: false, note: '' });
+      else if (method === 'PATCH') {
+        const it = m.items.find(x => x.id === iid);
+        if (it) {
+          if (typeof body.bought === 'boolean') it.bought = body.bought;
+          if (body.name) it.name = body.name;
+          if (body.price !== undefined) it.price = Math.max(0, Math.round(Number(body.price) || 0));
+        }
+      } else if (method === 'DELETE') m.items = m.items.filter(x => x.id !== iid);
+      await persistClientState();
+      return { ok: true };
+    }
+
+    const dlMatch = url.match(/^\/api\/deadlines(?:\/([^/]+))?$/);
+    if (dlMatch) {
+      const did = dlMatch[1];
+      if (method === 'POST') appState.deadlines.push({ id: 'dl-' + Date.now(), title: body.title, dueDate: body.dueDate, weight: body.weight || 'Milestone', done: false });
+      else if (method === 'PATCH') {
+        const d = appState.deadlines.find(x => x.id === did);
+        if (d) {
+          if (typeof body.done === 'boolean') d.done = body.done;
+          if (body.title) d.title = body.title;
+          if (body.dueDate) d.dueDate = body.dueDate;
+        }
+      } else if (method === 'DELETE') appState.deadlines = appState.deadlines.filter(x => x.id !== did);
+      await persistClientState();
+      return { ok: true };
+    }
+
+    return {};
   }
 
   function getActiveMember() {
@@ -1435,18 +1555,37 @@
   }
 
   function refreshFromServer() {
-    return api('/api/state').then(res => {
-      if (currentVersion && res.version && res.version !== currentVersion) {
-        updateBanner.classList.remove('hidden');
-        setTimeout(() => window.location.reload(), 600);
-        return;
-      }
-      currentVersion = res.version;
-      applyIncomingState(res.state);
-    }).catch(() => {});
+    if (storageMode === 'server') {
+      return api('/api/state').then(res => {
+        if (currentVersion && res.version && res.version !== currentVersion) {
+          updateBanner.classList.remove('hidden');
+          setTimeout(() => window.location.reload(), 600);
+          return;
+        }
+        currentVersion = res.version;
+        applyIncomingState(res.state);
+      }).catch(() => {});
+    }
+    if (storageMode === 'firebase' && firebaseDbBase) {
+      return fetch(`${firebaseDbBase}/smarthome_hub_state.json`, { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .then(remote => { if (remote && Array.isArray(remote.members)) applyIncomingState(remote); })
+        .catch(() => {});
+    }
+    return Promise.resolve();
   }
 
   function connectSSE() {
+    if (storageMode !== 'server') {
+      syncBadge.classList.remove('offline');
+      syncText.textContent = storageMode === 'firebase' ? 'Cloud Live' : 'Web App';
+      if (storageMode === 'firebase') {
+        setInterval(() => {
+          if (document.visibilityState === 'visible') refreshFromServer();
+        }, 3500);
+      }
+      return;
+    }
     if (es) {
       try { es.close(); } catch {}
     }
@@ -1505,8 +1644,10 @@
     }
   }, 4000);
 
-  // Initial load
-  refreshFromServer().then(() => {
+  // Initial load (auto-detects Node server, Firebase Cloud DB, or static Firebase Hosting)
+  detectBackend().then(res => {
+    currentVersion = res.version;
+    applyIncomingState(res.state);
     connectSSE();
   });
 })();

@@ -1,0 +1,8 @@
+{
+  "rules": {
+    "smarthome_hub_state": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}
