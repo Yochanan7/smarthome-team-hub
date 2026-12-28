@@ -417,26 +417,12 @@
 
           <!-- RFID-RC522 Reader Zone (Drop RFID Card Here!) -->
           <g id="rfidZone">
-            <rect id="rfidZoneRect" x="272" y="124" width="90" height="74" rx="8" fill="${open ? '#dcfce7' : '#eff6ff'}" stroke="${open ? '#16a34a' : '#2563eb'}" stroke-width="2" stroke-dasharray="4 3"/>
-            <text x="317" y="146" text-anchor="middle" fill="#1e3a8a" font-size="10" font-weight="800" font-family="sans-serif">RFID-RC522</text>
-            <circle cx="317" cy="168" r="14" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
-            <circle cx="317" cy="168" r="7" fill="#2563eb"/>
-            <text x="317" y="191" text-anchor="middle" fill="#2563eb" font-size="7.5" font-weight="700" font-family="sans-serif">Drop Card Here</text>
+            <rect id="rfidZoneRect" x="272" y="124" width="90" height="118" rx="8" fill="${open ? '#dcfce7' : '#eff6ff'}" stroke="${open ? '#16a34a' : '#2563eb'}" stroke-width="2" stroke-dasharray="4 3"/>
+            <text x="317" y="156" text-anchor="middle" fill="#1e3a8a" font-size="10" font-weight="800" font-family="sans-serif">RFID-RC522</text>
+            <circle cx="317" cy="186" r="16" fill="none" stroke="#3b82f6" stroke-width="2"/>
+            <circle cx="317" cy="186" r="8" fill="#2563eb"/>
+            <text x="317" y="222" text-anchor="middle" fill="#2563eb" font-size="8" font-weight="700" font-family="sans-serif">Drop Card Here</text>
           </g>
-
-          <!-- SG90 Bolt + Red/Green LEDs + Labeled 5V Piezo Buzzer -->
-          <rect x="272" y="206" width="90" height="70" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
-          <circle id="doorRedLed" cx="288" cy="224" r="7" fill="${lockedOut ? '#ef4444' : '#fecaca'}" class="${lockedOut ? 'alarm-pulse' : ''}"/>
-          <circle id="doorGreenLed" cx="308" cy="224" r="7" fill="${open ? '#22c55e' : '#dcfce7'}"/>
-          <!-- Piezo Buzzer with Sound Waves when 3-fail Alarm is Active -->
-          <g class="${lockedOut ? 'alarm-pulse' : ''}">
-            <circle cx="340" cy="224" r="12" fill="${lockedOut ? '#dc2626' : '#0f172a'}" stroke="${lockedOut ? '#fca5a5' : '#475569'}" stroke-width="2"/>
-            <circle cx="340" cy="224" r="4" fill="#e2e8f0"/>
-            ${lockedOut ? '<path d="M354,216 Q360,224 354,232 M358,212 Q366,224 358,236" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/>' : ''}
-          </g>
-          <text x="340" y="245" text-anchor="middle" fill="${lockedOut ? '#dc2626' : '#64748b'}" font-size="6.8" font-weight="800" font-family="sans-serif">${lockedOut ? 'BEEPING!' : 'BUZZER'}</text>
-          <rect id="sg90Bolt" x="282" y="252" width="54" height="10" rx="4" fill="#f59e0b" class="bolt-move" style="transform:translateX(${open ? '-12px' : '0px'})"/>
-          <text id="sg90Label" x="317" y="272" text-anchor="middle" fill="#64748b" font-size="7.5" font-family="monospace">SG90 ${open ? '90°' : '0°'}</text>
 
           <!-- RIGHT SIDE: MOBILE APP PHONE + DRAGGABLE RFID CARD -->
           <g transform="translate(508, 34)">
@@ -565,15 +551,12 @@
       const doorStatusText = document.getElementById('doorStatusText');
       const lcdScreenText = document.getElementById('lcdScreenText');
       const rfidZoneRect = document.getElementById('rfidZoneRect');
-      const doorGreenLed = document.getElementById('doorGreenLed');
-      const sg90Bolt = document.getElementById('sg90Bolt');
-      const sg90Label = document.getElementById('sg90Label');
       const phoneDoorBox = document.getElementById('phoneDoorBox');
       const phoneDoorTitle = document.getElementById('phoneDoorTitle');
       const phoneDoorMethodText = document.getElementById('phoneDoorMethodText');
 
       let draggingCard = false;
-      let wasOnReader = (cx >= 260 && cx <= 376 && cy >= 112 && cy <= 212);
+      let wasOnReader = (cx >= 260 && cx <= 376 && cy >= 112 && cy <= 250);
 
       function updateDoorLiveVisuals(isOpenNow, msg, method) {
         door3dLeaf.classList.toggle('is-open', isOpenNow);
@@ -583,9 +566,6 @@
         lcdScreenText.textContent = msg;
         rfidZoneRect.setAttribute('fill', isOpenNow ? '#dcfce7' : '#eff6ff');
         rfidZoneRect.setAttribute('stroke', isOpenNow ? '#16a34a' : '#2563eb');
-        doorGreenLed.setAttribute('fill', isOpenNow ? '#22c55e' : '#dcfce7');
-        sg90Bolt.style.transform = `translateX(${isOpenNow ? '-14px' : '0px'})`;
-        sg90Label.textContent = `SG90 ${isOpenNow ? '90°' : '0°'}`;
         phoneDoorBox.setAttribute('fill', isOpenNow ? '#ecfdf5' : '#f8fafc');
         phoneDoorBox.setAttribute('stroke', isOpenNow ? '#10b981' : '#e2e8f0');
         phoneDoorTitle.textContent = isOpenNow ? 'UNLOCKED' : 'LOCKED';
@@ -594,8 +574,8 @@
         simStatus.classList.remove('alert');
         simStatus.classList.toggle('ok', isOpenNow);
         simStatus.textContent = isOpenNow
-          ? `Unlocked (${method}) · 3D Door Open · SG90 90° · Green LED ON`
-          : 'Card removed from reader → Door Auto-Locked (SG90 0°)!';
+          ? `Unlocked (${method}) · 3D Door Open`
+          : 'Card removed from reader → Door Auto-Locked!';
       }
 
       cardEl.addEventListener('pointerdown', e => {
@@ -614,7 +594,7 @@
         simState.rfidCardY = y;
         cardEl.setAttribute('transform', `translate(${x}, ${y})`);
 
-        const onReader = (x >= 260 && x <= 376 && y >= 112 && y <= 212);
+        const onReader = (x >= 260 && x <= 376 && y >= 112 && y <= 250);
         if (onReader && !wasOnReader) {
           wasOnReader = true;
           stopBuzzerAlarm();
