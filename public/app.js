@@ -1,5 +1,7 @@
 (() => {
   let appState = null;
+  let lastStateJson = '';
+  let isUserDraggingSim = false;
   let currentVersion = null;
   let currentView = localStorage.getItem('smarthome_view') || 'blueprint'; // 'blueprint' | 'home' | 'member' | 'deadlines'
   let activeMemberId = localStorage.getItem('smarthome_member_id') || null;
@@ -147,10 +149,255 @@
     }
   }
 
-  function calcNEABill(watts) {
-    // Approximate monthly kWh assuming ~6 hrs/day equivalent load & Nepal NEA slab (~Rs. 9.5/unit + base Rs. 100)
-    const monthlyKwh = (watts / 1000) * 6 * 30;
-    return Math.round(100 + monthlyKwh * 9.5);
+  const POWER_LIMIT_WATTS = 1800;
+  const POWER_MAX_WATTS = 2400;
+  const POWER_SUPPLY_VOLTS = 228;
+
+  function estimateNEABill(kwh) {
+    // NEA domestic single-phase 15 A tariff. The total selects the minimum charge.
+    const bands = [[20, 4, 50], [30, 6.5, 75], [50, 8, 75], [100, 9.5, 100],
+      [250, 9.5, 125], [Infinity, 11, 175]];
+    let bill = 0;
+    let lower = 0;
+    for (const [upper, rate, minimum] of bands) {
+      bill += (Math.min(kwh, upper) - lower) * rate;
+      if (kwh <= upper) return bill + minimum;
+      lower = upper;
+    }
+  }
+
+  const powerAppliances = [['LED lighting', 40], ['Fan', 80], ['Refrigerator', 300], ['Kettle', 1800]];
+  let activePowerAppliances = null;
+  const powerStorageKey = 'manita-power-demo-v1';
+  let powerUsage = { daily: 2, monthly: 60, days: {} };
+  try {
+    const saved = JSON.parse(localStorage.getItem(powerStorageKey));
+    if (saved && saved.daily > 0 && saved.monthly > 0 && saved.days) powerUsage = saved;
+  } catch {}
+
+  function powerDateKey(date) {
+    return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kathmandu' }).format(date);
+  }
+
+  function renderPowerMonitor() {
+    simStage.innerHTML = `
+      <div class="power-monitor">
+        <div class="power-card power-load">
+          <h3>Requested load</h3>
+          <strong class="power-value" id="powerDemand"></strong>
+          <div class="power-meter" aria-hidden="true">
+            <span id="powerMeterFill"></span>
+            <i style="left:${100 * POWER_LIMIT_WATTS / POWER_MAX_WATTS}%"></i>
+          </div>
+          <p id="powerLimitStatus"></p>
+        </div>
+        <div class="power-card power-circuit">
+          <h3>Power path</h3>
+          <div class="power-path">
+            <div><small>AC supply</small><strong>${POWER_SUPPLY_VOLTS} V</strong></div>
+            <span class="power-wire" aria-hidden="true"></span>
+            <div class="power-relay"><small>Cutoff relay</small><strong id="powerRelay"></strong></div>
+            <span class="power-wire power-wire-output" aria-hidden="true"></span>
+            <div><small>To devices</small><strong id="powerDelivered"></strong></div>
+          </div>
+          <div class="power-sensors">
+            <span>Voltage · ZMPT101B</span>
+            <span>Current · ACS712 · <strong id="powerCurrent"></strong></span>
+          </div>
+        </div>
+        <div class="power-card power-bill">
+          <div>
+            <h3>Estimated monthly NEA bill</h3>
+            <strong class="power-value" id="powerBill"></strong>
+          </div>
+          <div class="power-bill-details">
+            <strong id="powerEnergy"></strong>
+            <p>6 h/day × 30 days · NEA domestic 15 A bands</p>
+            <p id="powerBillNote" hidden>Projection uses the requested load before the relay trips.</p>
+          </div>
+        </div>
+        <div class="power-card">
+          <h3>Appliance readings</h3>
+          <p>Toggle appliances to see their simulated power and current.</p>
+          <div class="power-appliances">
+            ${powerAppliances.map(([name, watts], index) => `
+              <label><input type="checkbox" data-appliance="${index}">
+                <span>${name} <small>${watts} W rated</small></span>
+                <strong data-reading="${index}">0 W</strong>
+              </label>
+            `).join('')}
+          </div>
+          <p id="powerTestMode"></p>
+        </div>
+        <div class="power-card">
+          <h3>Local LCD</h3>
+          <div class="power-lcd" id="powerLCD"></div>
+          <h3>Energy limits</h3>
+          <form class="power-limits" id="powerLimits">
+            <label>Daily (kWh)<input name="daily" type="number" min="0.01" step="0.01" required value="${powerUsage.daily}"></label>
+            <label>Monthly (kWh)<input name="monthly" type="number" min="0.01" step="0.01" required value="${powerUsage.monthly}"></label>
+            <button class="sim-btn" type="submit">Save limits</button>
+          </form>
+          <p id="powerUsageTotals"></p>
+          <p id="powerUsageAlert" role="status"></p>
+        </div>
+        <div class="power-card power-history">
+          <h3>Last 7 days</h3>
+          <p>Log simulated usage to populate the weekly record. Records are saved in this browser.</p>
+          <button type="button" class="sim-btn" id="powerLogHour">Log 1 simulated hour</button>
+          <ul id="powerHistory"></ul>
+          <p id="powerSaveStatus" role="status"></p>
+        </div>
+      </div>
+    `;
+    const presets = [[40, 'Idle'], [450, 'Normal'], [2200, 'Overload']];
+    simControls.innerHTML = `
+      <div class="sim-slider-wrap">
+        <label for="simPowerSlider">Test load</label>
+        <input id="simPowerSlider" type="range" min="0" max="${POWER_MAX_WATTS}" step="10" />
+        <output id="powerSliderValue" for="simPowerSlider"></output>
+      </div>
+      ${presets.map(([watts, label]) => `<button type="button" class="sim-btn${watts > POWER_LIMIT_WATTS ? ' danger' : ''}" data-watts="${watts}">${label} · ${watts} W</button>`).join('')}
+    `;
+
+    const panel = simStage.querySelector('.power-monitor');
+    const slider = document.getElementById('simPowerSlider');
+    const buttons = simControls.querySelectorAll('[data-watts]');
+    const fill = document.getElementById('powerMeterFill');
+    const billNote = document.getElementById('powerBillNote');
+    const readings = Object.fromEntries(
+      ['powerDemand', 'powerLimitStatus', 'powerRelay', 'powerDelivered', 'powerCurrent',
+        'powerBill', 'powerEnergy', 'powerSliderValue'].map(id => [id, document.getElementById(id)])
+    );
+
+    const applianceInputs = [...panel.querySelectorAll('[data-appliance]')];
+    const limits = document.getElementById('powerLimits');
+    const logHour = document.getElementById('powerLogHour');
+    const alert = document.getElementById('powerUsageAlert');
+    const lcd = document.getElementById('powerLCD');
+    const history = document.getElementById('powerHistory');
+    const totals = document.getElementById('powerUsageTotals');
+    const saveStatus = document.getElementById('powerSaveStatus');
+    let dailyBreach = false;
+    let monthlyBreach = false;
+    let deliveredWatts = 0;
+
+    function saveUsage() {
+      try {
+        localStorage.setItem(powerStorageKey, JSON.stringify(powerUsage));
+        saveStatus.textContent = 'Saved in this browser.';
+      } catch {
+        saveStatus.textContent = 'Browser storage unavailable. Changes are saved for this session.';
+      }
+    }
+
+    function renderUsage(sound = false) {
+      const now = new Date();
+      const today = powerDateKey(now);
+      const dailyWh = powerUsage.days[today] || 0;
+      const monthlyWh = Object.entries(powerUsage.days)
+        .filter(([day]) => day.startsWith(today.slice(0, 7)))
+        .reduce((total, [, wh]) => total + wh, 0);
+      const nextDailyBreach = dailyWh > powerUsage.daily * 1000;
+      const nextMonthlyBreach = monthlyWh > powerUsage.monthly * 1000;
+      const breached = [nextDailyBreach && 'Daily', nextMonthlyBreach && 'Monthly'].filter(Boolean);
+      totals.textContent = `Today: ${(dailyWh / 1000).toFixed(3)} / ${powerUsage.daily} kWh · Month: ${(monthlyWh / 1000).toFixed(3)} / ${powerUsage.monthly} kWh`;
+      alert.classList.toggle('power-breach', breached.length > 0);
+      alert.textContent = breached.length
+        ? `Simulated mobile alert · ${breached.join(' and ')} energy limit exceeded`
+        : 'Within both energy limits';
+      if (sound && ((!dailyBreach && nextDailyBreach) || (!monthlyBreach && nextMonthlyBreach))) {
+        playTone(980, 300, 'sine', 0.12);
+      }
+      dailyBreach = nextDailyBreach;
+      monthlyBreach = nextMonthlyBreach;
+
+      const week = Array.from({ length: 7 }, (_, i) => powerDateKey(new Date(now.getTime() - (6 - i) * 86400000)));
+      const peak = Math.max(1, ...week.map(day => powerUsage.days[day] || 0));
+      history.innerHTML = week.map(day => {
+        const wh = powerUsage.days[day] || 0;
+        return `<li><time datetime="${day}">${day.slice(5)}</time><span aria-hidden="true"><i style="width:${100 * wh / peak}%"></i></span><strong>${(wh / 1000).toFixed(3)} kWh</strong></li>`;
+      }).join('');
+    }
+
+    limits.onsubmit = event => {
+      event.preventDefault();
+      powerUsage.daily = limits.elements.daily.valueAsNumber;
+      powerUsage.monthly = limits.elements.monthly.valueAsNumber;
+      saveUsage();
+      renderUsage(true);
+    };
+    logHour.onclick = () => {
+      const today = powerDateKey(new Date());
+      powerUsage.days[today] = (powerUsage.days[today] || 0) + deliveredWatts;
+      saveUsage();
+      renderUsage(true);
+    };
+
+    function updatePower(watts) {
+      simState.powerWatts = watts;
+      const tripped = watts > POWER_LIMIT_WATTS;
+      const delivered = tripped ? 0 : watts;
+      deliveredWatts = delivered;
+      logHour.disabled = delivered === 0;
+      const monthlyKwh = watts / 1000 * 6 * 30;
+
+      slider.value = watts;
+      slider.setAttribute('aria-valuetext', `${watts} watts`);
+      panel.classList.toggle('is-tripped', tripped);
+      fill.style.width = `${100 * watts / POWER_MAX_WATTS}%`;
+      billNote.hidden = !tripped;
+      readings.powerDemand.textContent = `${watts} W`;
+      readings.powerLimitStatus.textContent = `${POWER_LIMIT_WATTS.toLocaleString('en-US')} W cutoff · ${tripped ? 'Limit exceeded' : 'Within limit'}`;
+      readings.powerRelay.textContent = tripped ? 'Open · tripped' : 'Closed · on';
+      readings.powerDelivered.textContent = `${delivered} W`;
+      readings.powerCurrent.textContent = `${(delivered / POWER_SUPPLY_VOLTS).toFixed(2)} A`;
+      readings.powerBill.textContent = formatNPR(Math.round(estimateNEABill(monthlyKwh)));
+      readings.powerEnergy.textContent = `${monthlyKwh.toFixed(1)} kWh/month`;
+      readings.powerSliderValue.textContent = `${watts} W`;
+      lcd.textContent = `${POWER_SUPPLY_VOLTS} V · ${readings.powerCurrent.textContent} · ${delivered} W
+${monthlyKwh.toFixed(1)} kWh/mo · ${readings.powerBill.textContent}`;
+      document.getElementById('powerTestMode').textContent = activePowerAppliances
+        ? 'Appliance loads are included in the requested total.'
+        : 'The slider and presets apply a separate test load.';
+      applianceInputs.forEach((input, index) => {
+        input.checked = Boolean(activePowerAppliances?.[index]);
+        const applianceWatts = input.checked && !tripped ? powerAppliances[index][1] : 0;
+        panel.querySelector(`[data-reading="${index}"]`).textContent =
+          `${applianceWatts} W · ${(applianceWatts / POWER_SUPPLY_VOLTS).toFixed(2)} A`;
+      });
+      buttons.forEach(button => {
+        const selected = !activePowerAppliances && Number(button.dataset.watts) === watts;
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      });
+
+      simStatus.classList.toggle('alert', tripped);
+      simStatus.classList.toggle('ok', !tripped);
+      simStatus.textContent = tripped
+        ? 'Overload opens the relay, cuts power to devices, and triggers a simulated phone alert.'
+        : 'Try the overload preset to see how the relay protects the circuit.';
+    }
+
+    function setTestLoad(watts) {
+      activePowerAppliances = null;
+      updatePower(watts);
+    }
+    slider.oninput = () => setTestLoad(Number(slider.value));
+    buttons.forEach(button => {
+      button.onclick = () => setTestLoad(Number(button.dataset.watts));
+    });
+    applianceInputs.forEach(input => {
+      input.onchange = () => {
+        activePowerAppliances = applianceInputs.map(control => control.checked);
+        updatePower(powerAppliances.reduce((total, [, watts], index) =>
+          total + (activePowerAppliances[index] ? watts : 0), 0));
+      };
+    });
+    if (activePowerAppliances && simState.powerWatts !== powerAppliances.reduce((total, [, watts], index) =>
+      total + (activePowerAppliances[index] ? watts : 0), 0)) activePowerAppliances = null;
+    updatePower(simState.powerWatts);
+    renderUsage();
   }
 
   function renderSimulation() {
@@ -659,24 +906,20 @@
     }
 
     if (mode === 'babin') {
-      // Map carProgress (0..1) along the 3D angled driveway from (96, 238) to (545, 198)
+      // Map carProgress (0..1) along the 3D angled driveway from (94, 242) to (548, 200)
       function carCoords(t) {
         const clamped = Math.max(0, Math.min(1, t));
         return {
-          x: Math.round(96 + clamped * 449),
-          y: Math.round(238 - clamped * 40)
+          x: Math.round(94 + clamped * 454),
+          y: Math.round(242 - clamped * 42)
         };
       }
 
       function computeGateTelemetry(t) {
-        // Gate sits around t = 0.50; ultrasonic detects from t = 0.30..0.52; IR safety covers t = 0.45..0.68
         let distCm;
-        if (t < 0.48) {
-          distCm = Math.max(5, Math.round((0.48 - t) * 210));
-        } else {
-          distCm = Math.max(5, Math.round((t - 0.48) * 210));
-        }
-        const ultrasonicHit = t >= 0.32 && t <= 0.54;
+        if (t < 0.48) distCm = Math.max(5, Math.round((0.48 - t) * 210));
+        else distCm = Math.max(5, Math.round((t - 0.48) * 210));
+        const ultrasonicHit = t >= 0.30 && t <= 0.54;
         const irHit = t >= 0.46 && t <= 0.68;
         const isOpen = ultrasonicHit || irHit;
         return { distCm, ultrasonicHit, irHit, isOpen };
@@ -687,113 +930,175 @@
       simState.gateCarIn = tel.isOpen;
 
       simStage.innerHTML = `
-        <svg id="babinSimSvg" viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg" style="touch-action:none;user-select:none;-webkit-user-select:none;">
+        <svg id="babinSimSvg" viewBox="0 0 680 330" xmlns="http://www.w3.org/2000/svg" style="touch-action:none;user-select:none;-webkit-user-select:none;">
           <defs>
-            <linearGradient id="roadGrad" x1="0" y1="0" x2="1" y2="0">
+            <linearGradient id="skyBg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#eff6ff"/>
+              <stop offset="100%" stop-color="#f8fafc"/>
+            </linearGradient>
+            <linearGradient id="lawnGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#bbf7d0"/>
+              <stop offset="100%" stop-color="#86efac"/>
+            </linearGradient>
+            <linearGradient id="asphaltGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#1e293b"/>
+              <stop offset="50%" stop-color="#334155"/>
+              <stop offset="100%" stop-color="#1e293b"/>
+            </linearGradient>
+            <linearGradient id="carMetal" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#60a5fa"/>
+              <stop offset="45%" stop-color="#2563eb"/>
+              <stop offset="100%" stop-color="#1d4ed8"/>
+            </linearGradient>
+            <linearGradient id="carGlass" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#e0f2fe"/>
+              <stop offset="100%" stop-color="#38bdf8"/>
+            </linearGradient>
+            <linearGradient id="headlightBeam" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#fef08a" stop-opacity="0.65"/>
+              <stop offset="100%" stop-color="#fef08a" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="pillarFront" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stop-color="#334155"/>
-              <stop offset="100%" stop-color="#475569"/>
+              <stop offset="100%" stop-color="#0f172a"/>
             </linearGradient>
-            <linearGradient id="grassGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#dcfce7"/>
-              <stop offset="100%" stop-color="#bbf7d0"/>
-            </linearGradient>
+            <filter id="dioramaShadow" x="-10%" y="-10%" width="120%" height="130%">
+              <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#0f172a" flood-opacity="0.14"/>
+            </filter>
           </defs>
-          <rect width="680" height="320" fill="#f8fafc"/>
 
-          <!-- 3D Ground Base Slab (Grass + Thickness Edge) -->
-          <polygon points="36,246 340,148 644,232 340,308" fill="url(#grassGrad)" stroke="#86efac" stroke-width="1.4"/>
-          <polygon points="36,246 340,308 340,318 36,256" fill="#94a3b8"/>
-          <polygon points="340,308 644,232 644,242 340,318" fill="#64748b"/>
+          <rect width="680" height="330" fill="url(#skyBg)"/>
 
-          <!-- 3D Asphalt Driveway Road -->
-          <polygon points="48,244 590,194 632,226 116,282" fill="url(#roadGrad)" stroke="#1e293b" stroke-width="1.5"/>
-          <line x1="88" y1="260" x2="600" y2="210" stroke="#f8fafc" stroke-width="2.5" stroke-dasharray="14 10" opacity="0.8"/>
-          <text x="112" y="294" fill="#475569" font-size="9.5" font-weight="800" font-family="sans-serif">OUTSIDE ROAD</text>
-          <text x="530" y="268" fill="#166534" font-size="9.5" font-weight="800" font-family="sans-serif">INSIDE COMPOUND</text>
-
-          <!-- 3D Compound Back Pillar (Far Side of Gate) -->
-          <g>
-            <polygon points="326,184 352,178 352,118 326,124" fill="#cbd5e1" stroke="#64748b" stroke-width="1.2"/>
-            <polygon points="352,178 366,184 366,124 352,118" fill="#94a3b8" stroke="#64748b" stroke-width="1.2"/>
-            <polygon points="326,124 352,118 366,124 340,130" fill="#f1f5f9" stroke="#64748b" stroke-width="1.2"/>
+          <!-- 3D Diorama Base Slab with Drop Shadow -->
+          <g filter="url(#dioramaShadow)">
+            <polygon points="30,248 340,144 650,234 340,312" fill="url(#lawnGrad)" stroke="#4ade80" stroke-width="1.2"/>
+            <polygon points="30,248 340,312 340,324 30,260" fill="#64748b"/>
+            <polygon points="340,312 650,234 650,246 340,324" fill="#475569"/>
           </g>
 
-          <!-- Ultrasonic Detection Waves -->
-          <g id="gateSonicWaves" opacity="${tel.ultrasonicHit ? '1' : '0.2'}">
-            <path d="M294,196 Q282,188 294,180 M282,202 Q266,190 282,176" fill="none" stroke="${tel.ultrasonicHit ? '#16a34a' : '#3b82f6'}" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- 3D Compound Back Wall (Left of Gate) -->
+          <g>
+            <polygon points="222,184 316,154 316,112 222,142" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/>
+            <polygon points="222,142 316,112 328,118 234,148" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
           </g>
 
-          <!-- IR Exit Safety Beam across Road -->
-          <line id="gateIrBeam" x1="398" y1="192" x2="424" y2="242" stroke="${tel.irHit ? '#ef4444' : '#22c55e'}" stroke-width="2" stroke-dasharray="4 3" opacity="0.8"/>
-
-          <!-- 3D MG995 Gate Control Pillar (Near Side) -->
+          <!-- 3D Compound Back Wall (Right of Gate) -->
           <g>
-            <!-- Front Face -->
-            <polygon points="318,228 348,222 348,132 318,138" fill="#1e293b" stroke="#0f172a" stroke-width="1.5"/>
-            <!-- Right Shaded Side -->
-            <polygon points="348,222 366,228 366,138 348,132" fill="#0f172a"/>
-            <!-- Top Cap -->
-            <polygon points="318,138 348,132 366,138 336,144" fill="#334155"/>
-            <!-- Status Beacon on Top -->
-            <circle id="gateBeacon" cx="342" cy="128" r="8" fill="${tel.isOpen ? '#22c55e' : '#ef4444'}" stroke="#ffffff" stroke-width="2"/>
-            <!-- HC-SR04 Mounted on Pillar -->
-            <rect x="304" y="176" width="22" height="14" rx="3" fill="#2563eb" stroke="#1e40af"/>
-            <circle cx="310" cy="183" r="3" fill="#e2e8f0"/><circle cx="320" cy="183" r="3" fill="#e2e8f0"/>
+            <polygon points="366,162 496,204 496,162 366,120" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.2"/>
+            <polygon points="366,120 496,162 508,158 378,116" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+          </g>
+
+          <!-- Decorative 3D Bushes / Trees -->
+          <g>
+            <ellipse cx="186" cy="186" rx="22" ry="12" fill="#15803d" opacity="0.22"/>
+            <circle cx="178" cy="172" r="14" fill="#16a34a"/><circle cx="192" cy="176" r="12" fill="#22c55e"/><circle cx="184" cy="164" r="11" fill="#4ade80"/>
+            <ellipse cx="524" cy="186" rx="22" ry="12" fill="#15803d" opacity="0.22"/>
+            <circle cx="516" cy="172" r="14" fill="#16a34a"/><circle cx="530" cy="176" r="12" fill="#22c55e"/><circle cx="522" cy="164" r="11" fill="#4ade80"/>
+          </g>
+
+          <!-- 3D Asphalt Driveway with Curbs -->
+          <polygon points="44,244 592,192 636,228 112,286" fill="url(#asphaltGrad)" stroke="#0f172a" stroke-width="1.6"/>
+          <polygon points="44,244 592,192 592,188 44,240" fill="#cbd5e1"/>
+          <line x1="82" y1="262" x2="604" y2="210" stroke="#f8fafc" stroke-width="2.5" stroke-dasharray="16 12" opacity="0.75"/>
+          <text x="108" y="299" fill="#334155" font-size="9.5" font-weight="800" font-family="sans-serif">OUTSIDE ROAD</text>
+          <text x="524" y="274" fill="#14532d" font-size="9.5" font-weight="800" font-family="sans-serif">INSIDE COMPOUND</text>
+
+          <!-- Far Gate Post (3D) -->
+          <g>
+            <polygon points="326,184 352,178 352,114 326,120" fill="#e2e8f0" stroke="#64748b" stroke-width="1.2"/>
+            <polygon points="352,178 368,184 368,120 352,114" fill="#94a3b8" stroke="#64748b" stroke-width="1.2"/>
+            <polygon points="326,120 352,114 368,120 342,126" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+          </g>
+
+          <!-- Ultrasonic Radar Waves -->
+          <g id="gateSonicWaves" opacity="${tel.ultrasonicHit ? '1' : '0.25'}">
+            <path d="M294,198 Q280,188 294,178 M280,206 Q260,190 280,172 M266,214 Q242,192 266,166" fill="none" stroke="${tel.ultrasonicHit ? '#10b981' : '#3b82f6'}" stroke-width="2.4" stroke-linecap="round"/>
+          </g>
+
+          <!-- IR Exit Safety Laser Beam -->
+          <line id="gateIrBeam" x1="400" y1="194" x2="428" y2="244" stroke="${tel.irHit ? '#ef4444' : '#22c55e'}" stroke-width="2.2" stroke-dasharray="5 3" opacity="0.85"/>
+
+          <!-- 3D MG995 Automated Barrier Housing -->
+          <g>
+            <!-- Ground shadow -->
+            <polygon points="318,232 372,226 392,238 338,244" fill="#0f172a" opacity="0.25"/>
+            <!-- Front metallic face -->
+            <polygon points="316,230 348,224 348,130 316,136" fill="url(#pillarFront)" stroke="#0f172a" stroke-width="1.5"/>
+            <!-- Shaded side face -->
+            <polygon points="348,224 368,230 368,136 348,130" fill="#020617"/>
+            <!-- Top beveled cap -->
+            <polygon points="316,136 348,130 368,136 336,142" fill="#475569"/>
+            <!-- LED Status Strip -->
+            <rect id="gateLedStrip" x="324" y="148" width="16" height="4" rx="2" fill="${tel.isOpen ? '#22c55e' : '#ef4444'}"/>
+            <!-- Glowing Top Beacon -->
+            <circle id="gateBeaconGlow" cx="342" cy="124" r="15" fill="${tel.isOpen ? '#22c55e' : '#ef4444'}" opacity="0.24"/>
+            <circle id="gateBeacon" cx="342" cy="124" r="7.5" fill="${tel.isOpen ? '#22c55e' : '#ef4444'}" stroke="#ffffff" stroke-width="2"/>
+            <!-- HC-SR04 Sensor Pod -->
+            <rect x="302" y="176" width="24" height="15" rx="3.5" fill="#2563eb" stroke="#1e40af" stroke-width="1.2"/>
+            <circle cx="309" cy="183.5" r="3.2" fill="#f8fafc"/><circle cx="319" cy="183.5" r="3.2" fill="#f8fafc"/>
           </g>
 
           <!-- 3D Swinging Boom Barrier Arm -->
           <g id="gateBoomArm" class="gate-arm" style="transform-origin:342px 158px;transform:rotate(${tel.isOpen ? '-76deg' : '0deg'});">
-            <line x1="342" y1="158" x2="478" y2="158" stroke="#dc2626" stroke-width="10" stroke-linecap="round"/>
-            <line x1="342" y1="158" x2="478" y2="158" stroke="#ffffff" stroke-width="10" stroke-dasharray="14 14" stroke-linecap="round"/>
+            <line x1="330" y1="158" x2="482" y2="158" stroke="#0f172a" stroke-width="12" stroke-linecap="round" opacity="0.18" transform="translate(0,4)"/>
+            <line x1="330" y1="158" x2="482" y2="158" stroke="#dc2626" stroke-width="10" stroke-linecap="round"/>
+            <line x1="330" y1="158" x2="482" y2="158" stroke="#ffffff" stroke-width="10" stroke-dasharray="14 14" stroke-linecap="round"/>
           </g>
-          <circle cx="342" cy="158" r="8" fill="#f59e0b" stroke="#0f172a" stroke-width="2"/>
+          <circle cx="342" cy="158" r="9" fill="#f59e0b" stroke="#0f172a" stroke-width="2"/>
+          <circle cx="342" cy="158" r="3.5" fill="#fef3c7"/>
 
-          <!-- 3D ISOMETRIC DRAGGABLE VEHICLE -->
-          <g id="dragCar" transform="translate(${pos.x}, ${pos.y})" style="cursor:grab;">
-            <!-- Large touch hit zone -->
-            <rect x="-66" y="-44" width="132" height="76" fill="transparent"/>
-            <!-- Road Ground Shadow -->
-            <ellipse cx="0" cy="18" rx="52" ry="13" fill="#0f172a" opacity="0.32"/>
-            <!-- 3D Car Side Body -->
-            <polygon points="-48,8 46,-2 54,10 -40,20" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="1.4"/>
-            <!-- 3D Car Hood & Roof -->
-            <polygon points="-48,8 -30,-8 36,-14 46,-2" fill="#3b82f6" stroke="#1e40af" stroke-width="1.4"/>
-            <!-- 3D Cabin & Windshield -->
-            <polygon points="-24,-6 -12,-24 22,-27 32,-12" fill="#93c5fd" stroke="#1e40af" stroke-width="1.4"/>
-            <polygon points="-12,-24 22,-27 16,-14 -16,-11" fill="#dbeafe" opacity="0.85"/>
-            <!-- Headlights (Glow bright yellow) -->
-            <circle cx="48" cy="4" r="4.5" fill="#fef08a" stroke="#ca8a04" stroke-width="1"/>
-            <!-- Taillight -->
-            <circle cx="-44" cy="12" r="3.5" fill="#ef4444"/>
-            <!-- 3D Wheels -->
-            <ellipse cx="-24" cy="18" rx="10" ry="9" fill="#0f172a" stroke="#475569" stroke-width="2"/>
-            <circle cx="-24" cy="18" r="3.5" fill="#cbd5e1"/>
-            <ellipse cx="26" cy="13" rx="10" ry="9" fill="#0f172a" stroke="#475569" stroke-width="2"/>
-            <circle cx="26" cy="13" r="3.5" fill="#cbd5e1"/>
-            <!-- Drag Badge -->
-            <rect x="-34" y="-50" width="68" height="17" rx="8.5" fill="#0f172a"/>
-            <text x="0" y="-38" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="700" font-family="sans-serif">Drag Car →</text>
+          <!-- 3D METALLIC DRAGGABLE VEHICLE -->
+          <g id="dragCar" transform="translate(${pos.x}, ${pos.y})" style="cursor:grab;will-change:transform;">
+            <rect x="-72" y="-48" width="144" height="82" fill="transparent"/>
+            <!-- Headlight Beam on Road -->
+            <polygon points="48,2 108,-14 114,12 48,14" fill="url(#headlightBeam)"/>
+            <!-- Soft Ground Shadow -->
+            <ellipse cx="2" cy="20" rx="54" ry="13" fill="#0f172a" opacity="0.38"/>
+            <!-- Lower 3D Chassis -->
+            <polygon points="-50,10 48,-1 56,11 -42,22" fill="#1e3a8a" stroke="#0f172a" stroke-width="1.2"/>
+            <!-- Upper 3D Metallic Body -->
+            <polygon points="-50,10 -34,-8 36,-15 48,-1" fill="url(#carMetal)" stroke="#1e40af" stroke-width="1.3"/>
+            <!-- 3D Glass Cabin & Roof -->
+            <polygon points="-28,-7 -14,-26 22,-29 34,-13" fill="url(#carGlass)" stroke="#1e40af" stroke-width="1.3"/>
+            <polygon points="-14,-26 18,-29 22,-24 -10,-21" fill="#ffffff" opacity="0.7"/>
+            <!-- Door Seam & Handle -->
+            <line x1="2" y1="-11" x2="4" y2="11" stroke="#1e3a8a" stroke-width="1" opacity="0.6"/>
+            <!-- Bright Headlight & Taillight -->
+            <ellipse cx="50" cy="4" rx="4.5" ry="3.5" fill="#fef08a" stroke="#ca8a04" stroke-width="1"/>
+            <ellipse cx="-46" cy="13" rx="3.5" ry="3" fill="#ef4444"/>
+            <!-- 3D Alloy Wheels -->
+            <ellipse cx="-26" cy="20" rx="11" ry="10" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+            <circle cx="-26" cy="20" r="4.5" fill="#e2e8f0"/><circle cx="-26" cy="20" r="2" fill="#475569"/>
+            <ellipse cx="28" cy="14" rx="11" ry="10" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+            <circle cx="28" cy="14" r="4.5" fill="#e2e8f0"/><circle cx="28" cy="14" r="2" fill="#475569"/>
+            <!-- Drag Pill -->
+            <rect x="-35" y="-54" width="70" height="18" rx="9" fill="#0f172a"/>
+            <text x="0" y="-42" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="700" font-family="sans-serif">Drag Car →</text>
           </g>
 
-          <!-- Live Telemetry Card (Top Right) -->
-          <rect x="498" y="20" width="160" height="78" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
-          <text x="578" y="40" text-anchor="middle" fill="#64748b" font-size="8.5" font-weight="800" font-family="sans-serif">HC-SR04 ULTRASONIC</text>
-          <text id="gateDistText" x="578" y="64" text-anchor="middle" fill="${tel.isOpen ? '#059669' : '#0f172a'}" font-size="18" font-weight="800" font-family="monospace">${tel.distCm} cm</text>
-          <text id="gateStateSub" x="578" y="84" text-anchor="middle" fill="${tel.isOpen ? '#059669' : '#64748b'}" font-size="9" font-weight="700" font-family="monospace">MG995: ${tel.isOpen ? '90° OPEN' : '0° CLOSED'}</text>
+          <!-- Clean Floating Telemetry Pill (Top Right) -->
+          <rect x="494" y="18" width="166" height="80" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+          <text x="577" y="38" text-anchor="middle" fill="#64748b" font-size="8.5" font-weight="800" font-family="sans-serif">HC-SR04 ULTRASONIC</text>
+          <text id="gateDistText" x="577" y="64" text-anchor="middle" fill="${tel.isOpen ? '#059669' : '#0f172a'}" font-size="19" font-weight="800" font-family="monospace">${tel.distCm} cm</text>
+          <text id="gateStateSub" x="577" y="84" text-anchor="middle" fill="${tel.isOpen ? '#059669' : '#64748b'}" font-size="9" font-weight="700" font-family="monospace">MG995: ${tel.isOpen ? '90° OPEN' : '0° CLOSED'}</text>
         </svg>
       `;
 
-      // Smooth 60fps Continuous Car Dragging along the 3D Driveway!
+      // Zero-lag 60fps requestAnimationFrame Car Dragging!
       const bSvg = document.getElementById('babinSimSvg');
       const carEl = document.getElementById('dragCar');
       const boomEl = document.getElementById('gateBoomArm');
       const beaconEl = document.getElementById('gateBeacon');
+      const beaconGlow = document.getElementById('gateBeaconGlow');
+      const ledStrip = document.getElementById('gateLedStrip');
       const wavesEl = document.getElementById('gateSonicWaves');
       const irEl = document.getElementById('gateIrBeam');
       const distText = document.getElementById('gateDistText');
       const stateSub = document.getElementById('gateStateSub');
       let draggingCar = false;
       let prevOpen = tel.isOpen;
+      let pendingT = null;
+      let rafId = null;
 
       function updateCarLive(t) {
         simState.carProgress = Math.max(0, Math.min(1, t));
@@ -802,19 +1107,22 @@
         simState.gateCarIn = info.isOpen;
 
         carEl.setAttribute('transform', `translate(${p.x}, ${p.y})`);
-        boomEl.style.transform = `rotate(${info.isOpen ? '-76deg' : '0deg'})`;
-        beaconEl.setAttribute('fill', info.isOpen ? '#22c55e' : '#ef4444');
-        wavesEl.setAttribute('opacity', info.ultrasonicHit ? '1' : '0.2');
-        irEl.setAttribute('stroke', info.irHit ? '#ef4444' : '#22c55e');
         distText.textContent = `${info.distCm} cm`;
-        distText.setAttribute('fill', info.isOpen ? '#059669' : '#0f172a');
-        stateSub.textContent = `MG995: ${info.isOpen ? '90° OPEN' : '0° CLOSED'}`;
-        stateSub.setAttribute('fill', info.isOpen ? '#059669' : '#64748b');
 
-        if (info.isOpen && !prevOpen) {
-          playTone(980, 90, 'sine', 0.08);
+        if (info.isOpen !== prevOpen) {
+          boomEl.style.transform = `rotate(${info.isOpen ? '-76deg' : '0deg'})`;
+          const col = info.isOpen ? '#22c55e' : '#ef4444';
+          beaconEl.setAttribute('fill', col);
+          beaconGlow.setAttribute('fill', col);
+          ledStrip.setAttribute('fill', col);
+          distText.setAttribute('fill', info.isOpen ? '#059669' : '#0f172a');
+          stateSub.textContent = `MG995: ${info.isOpen ? '90° OPEN' : '0° CLOSED'}`;
+          stateSub.setAttribute('fill', info.isOpen ? '#059669' : '#64748b');
+          if (info.isOpen) playTone(980, 90, 'sine', 0.08);
+          prevOpen = info.isOpen;
         }
-        prevOpen = info.isOpen;
+        wavesEl.setAttribute('opacity', info.ultrasonicHit ? '1' : '0.25');
+        irEl.setAttribute('stroke', info.irHit ? '#ef4444' : '#22c55e');
 
         simStatus.classList.toggle('ok', info.isOpen);
         simStatus.textContent = info.isOpen
@@ -824,6 +1132,7 @@
 
       carEl.addEventListener('pointerdown', e => {
         draggingCar = true;
+        isUserDraggingSim = true;
         carEl.style.cursor = 'grabbing';
         try { bSvg.setPointerCapture(e.pointerId); } catch {}
         e.preventDefault();
@@ -833,13 +1142,19 @@
         if (!draggingCar) return;
         const rect = bSvg.getBoundingClientRect();
         const svgX = ((e.clientX - rect.left) / rect.width) * 680;
-        const t = (svgX - 96) / 449;
-        updateCarLive(t);
+        pendingT = (svgX - 94) / 454;
+        if (!rafId) {
+          rafId = requestAnimationFrame(() => {
+            rafId = null;
+            if (pendingT !== null) updateCarLive(pendingT);
+          });
+        }
       });
 
       const stopCarDrag = () => {
         if (!draggingCar) return;
         draggingCar = false;
+        isUserDraggingSim = false;
         carEl.style.cursor = 'grab';
       };
       bSvg.addEventListener('pointerup', stopCarDrag);
@@ -850,19 +1165,15 @@
         <button type="button" class="sim-btn" id="simGateResetBtn">Reset Car Outside</button>
       `;
       document.getElementById('simGateDriveBtn').onclick = () => {
-        // Smooth animated drive-through demo
         let step = 0;
         const startT = simState.carProgress > 0.7 ? 0.08 : simState.carProgress;
         const anim = setInterval(() => {
           step++;
-          const nextT = startT + (0.88 - startT) * (step / 28);
-          updateCarLive(nextT);
+          updateCarLive(startT + (0.88 - startT) * (step / 28));
           if (step >= 28) clearInterval(anim);
-        }, 35);
+        }, 30);
       };
-      document.getElementById('simGateResetBtn').onclick = () => {
-        updateCarLive(0.08);
-      };
+      document.getElementById('simGateResetBtn').onclick = () => updateCarLive(0.08);
       simStatus.classList.toggle('ok', tel.isOpen);
       simStatus.textContent = tel.isOpen
         ? `Vehicle Detected (${tel.distCm} cm) · MG995 Gate: 90° OPEN`
@@ -871,58 +1182,7 @@
     }
 
     if (mode === 'manita') {
-      const w = simState.powerWatts;
-      const overload = w > 1800;
-      const amps = (w / 228).toFixed(2);
-      const bill = calcNEABill(w);
-      simStage.innerHTML = `
-        <svg viewBox="0 0 680 310" xmlns="http://www.w3.org/2000/svg">
-          <rect width="680" height="310" fill="#f8fafc"/>
-          <rect x="64" y="42" width="320" height="224" rx="12" fill="#ffffff" stroke="${overload ? '#dc2626' : '#475569'}" stroke-width="2"/>
-          <rect x="78" y="56" width="292" height="28" rx="6" fill="${overload ? '#fef2f2' : '#fef3c7'}" stroke="${overload ? '#f87171' : '#f59e0b'}"/>
-          <text x="224" y="74" text-anchor="middle" fill="${overload ? '#b91c1c' : '#92400e'}" font-size="10" font-weight="700" font-family="sans-serif">${overload ? 'OVERLOAD DETECTED — RELAY CUTOFF!' : 'INSULATED POWER MONITORING BOX'}</text>
-          <rect x="92" y="102" width="124" height="64" rx="8" fill="#1d4ed8"/>
-          <text x="154" y="130" text-anchor="middle" fill="#fff" font-size="10" font-weight="700" font-family="sans-serif">ZMPT101B</text>
-          <text x="154" y="148" text-anchor="middle" fill="#dbeafe" font-size="12" font-weight="700" font-family="monospace">228 V AC</text>
-          <rect x="92" y="182" width="124" height="64" rx="8" fill="#2563eb"/>
-          <text x="154" y="210" text-anchor="middle" fill="#fff" font-size="10" font-weight="700" font-family="sans-serif">ACS712 20A</text>
-          <text x="154" y="228" text-anchor="middle" fill="#dbeafe" font-size="12" font-weight="700" font-family="monospace">${amps} A</text>
-          <rect x="234" y="102" width="124" height="64" rx="8" fill="${overload ? '#dc2626' : '#16a34a'}" class="${overload ? 'alarm-pulse' : ''}"/>
-          <text x="296" y="130" text-anchor="middle" fill="#fff" font-size="10" font-weight="700" font-family="sans-serif">CUTOFF RELAY</text>
-          <text x="296" y="148" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="monospace">${overload ? 'TRIPPED OFF' : 'NORMAL ON'}</text>
-          <rect x="234" y="182" width="124" height="64" rx="8" fill="#111827"/>
-          <text x="296" y="210" text-anchor="middle" fill="#fff" font-size="10" font-weight="700" font-family="monospace">LIVE LOAD</text>
-          <text x="296" y="228" text-anchor="middle" fill="#fde047" font-size="13" font-weight="800" font-family="monospace">${w} W</text>
-          <!-- NEA Estimate Card -->
-          <rect x="424" y="54" width="204" height="200" rx="14" fill="#ffffff" stroke="#111827" stroke-width="2"/>
-          <text x="526" y="88" text-anchor="middle" fill="#64748b" font-size="10" font-weight="700" font-family="sans-serif">ESTIMATED MONTHLY NEA BILL</text>
-          <text x="526" y="132" text-anchor="middle" fill="#111827" font-size="26" font-weight="800" font-family="sans-serif">${formatNPR(bill)}</text>
-          <text x="526" y="160" text-anchor="middle" fill="#64748b" font-size="10.5" font-family="monospace">${w}W · ${amps}A · 228V</text>
-          <rect x="448" y="186" width="156" height="40" rx="8" fill="${overload ? '#fef2f2' : '#ecfdf5'}" stroke="${overload ? '#fca5a5' : '#a7f3d0'}"/>
-          <text x="526" y="210" text-anchor="middle" fill="${overload ? '#b91c1c' : '#065f46'}" font-size="10" font-weight="700" font-family="sans-serif">${overload ? 'LIMIT BREACHED!' : 'SAFE CONSUMPTION'}</text>
-        </svg>
-      `;
-      simControls.innerHTML = `
-        <div class="sim-slider-wrap">
-          <span>Load:</span>
-          <input id="simPowerSlider" type="range" min="20" max="2400" step="20" value="${w}" />
-          <strong>${w}W</strong>
-        </div>
-        <button type="button" class="sim-btn" id="simP1">Idle (40W)</button>
-        <button type="button" class="sim-btn" id="simP2">Normal (450W)</button>
-        <button type="button" class="sim-btn danger ${overload ? 'active' : ''}" id="simP3">Overload (2200W)</button>
-      `;
-      document.getElementById('simPowerSlider').oninput = e => { simState.powerWatts = Number(e.target.value); renderSimulation(); };
-      document.getElementById('simP1').onclick = () => { simState.powerWatts = 40; renderSimulation(); };
-      document.getElementById('simP2').onclick = () => { simState.powerWatts = 450; renderSimulation(); };
-      document.getElementById('simP3').onclick = () => { simState.powerWatts = 2200; renderSimulation(); };
-      if (overload) {
-        simStatus.classList.add('alert');
-        simStatus.textContent = `OVERLOAD (${w}W > 1800W) · Relay GPIO 32 CUTOFF · Phone Alert Sent!`;
-      } else {
-        simStatus.classList.add('ok');
-        simStatus.textContent = `Normal Load: ${w}W (${amps}A) · Est. NEA Bill: ${formatNPR(bill)}/month`;
-      }
+      renderPowerMonitor();
       return;
     }
 
@@ -980,7 +1240,7 @@
     const fanOnFull = simState.fanOn;
     const doorOpen = simState.doorUnlocked || simState.fireActive;
     const gateOpen = simState.gateCarIn;
-    const overload = simState.powerWatts > 1800;
+    const overload = simState.powerWatts > POWER_LIMIT_WATTS;
     const fire = simState.fireActive;
 
     simStage.innerHTML = `
@@ -1050,7 +1310,7 @@
       simStatus.textContent = 'FIRE EMERGENCY · Kitchen Alarm ON · Door Auto-Unlocked + Lights ON!';
     } else if (overload) {
       simStatus.classList.add('alert');
-      simStatus.textContent = 'POWER OVERLOAD (2200W) · Relay Cutoff Active · NEA Alert Sent!';
+      simStatus.textContent = `POWER OVERLOAD (${simState.powerWatts} W) · Relay cutoff active · Simulated phone alert`;
     } else if (lightOn || doorOpen || gateOpen) {
       simStatus.classList.add('ok');
       simStatus.textContent = `Active: ${[lightOn && 'Light/Fan ON', doorOpen && 'Door Unlocked', gateOpen && 'Gate Open'].filter(Boolean).join(' · ')}`;
@@ -1563,7 +1823,7 @@
       title: 'Electricity Monitoring Prototype',
       owner: 'Manita Dhakal',
       scale: 'ESP32-EM-004',
-      summary: 'Measures live voltage (ZMPT101B) and current (ACS712) on a test load, calculates real-time watts & estimated Nepal (NEA) monthly bill, with overload relay cutoff.',
+      summary: 'Tracks appliance power, estimates monthly bills with NEA tariffs, and alerts users when daily or monthly energy limits are exceeded. The ESP32 sends weekly usage records to the database over Wi-Fi and reports readings on the Smart Dashboard and local LCD.',
       pins: [
         ['ZMPT101B Voltage OUT', 'GPIO 34 (ADC1)'],
         ['ACS712 Current OUT', 'GPIO 35 (ADC1)'],
@@ -1574,7 +1834,7 @@
         'Mount ZMPT101B, ACS712, terminal blocks, and 1-CH Relay inside a closed insulated acrylic distribution box.',
         'Wire ACS712 in series with the test load and ZMPT101B across supply (follow tutor AC safety rules).',
         'Read ADC samples on ESP32 GPIO 34 & 35 to compute RMS Voltage, RMS Current, Watts (V × I), and kWh.',
-        'Apply NEA energy slab tariff in code to show estimated monthly NPR bill + trigger phone alert & relay cutoff if limit is breached.'
+        'Apply NEA energy bands to estimate the monthly bill. Show live readings on the dashboard and LCD, store usage over ESP32 Wi-Fi, and trigger phone alerts and alarms when energy limits are exceeded.'
       ],
       svg: lightWiringFrame('Electricity Monitoring — Wiring Diagram', 'ESP32-EM-004', `
         <text x="158" y="160" text-anchor="end" fill="#fde047" font-size="10.5" font-weight="700" font-family="monospace">ADC IO 34 ●</text>
@@ -2314,7 +2574,12 @@
   let onlineDevices = 1;
 
   function applyIncomingState(incoming) {
+    const incomingJson = JSON.stringify(incoming);
     const isFirstLoad = !appState;
+    if (!isFirstLoad && incomingJson === lastStateJson) {
+      return; // Nothing changed in cloud DB — never interrupt smooth 60fps dragging!
+    }
+    lastStateJson = incomingJson;
     appState = incoming;
     if (isFirstLoad) {
       updateIdentityUI();
@@ -2331,7 +2596,7 @@
       }
       return;
     }
-    renderAll();
+    if (!isUserDraggingSim) renderAll();
   }
 
   function refreshFromServer() {
