@@ -59,6 +59,8 @@
 
   const simState = {
     motion: false,
+    personX: 88,
+    personY: 222,
     manualLight: false,
     doorUnlocked: false,
     doorFails: 0,
@@ -67,6 +69,11 @@
     powerWatts: 420,
     fireActive: false
   };
+
+  function isPersonInsideRoom(x, y) {
+    // Inside the isometric room floor + PIR detection zone
+    return x >= 182 && x <= 475 && y >= 130 && y <= 295;
+  }
 
   function calcNEABill(watts) {
     // Approximate monthly kWh assuming ~6 hrs/day equivalent load & Nepal NEA slab (~Rs. 9.5/unit + base Rs. 100)
@@ -86,52 +93,165 @@
     simStatus.className = 'sim-status';
 
     if (mode === 'john') {
+      simState.motion = isPersonInsideRoom(simState.personX, simState.personY);
       const isOn = simState.motion || simState.manualLight || simState.fireActive;
+      const px = simState.personX;
+      const py = simState.personY;
+
       simStage.innerHTML = `
-        <svg viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg">
+        <svg id="johnSimSvg" viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg" style="touch-action:none;user-select:none;-webkit-user-select:none;">
           <rect width="680" height="320" fill="#f8fafc"/>
-          <polygon points="120,235 310,155 500,235 310,305" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
-          <polygon points="120,235 310,155 310,50 120,130" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
-          <polygon points="310,155 500,235 500,130 310,50" fill="${isOn ? '#fefce8' : '#e2e8f0'}" stroke="#64748b" stroke-width="1.5"/>
-          ${isOn ? '<circle cx="355" cy="160" r="95" fill="#fde047" opacity="0.28"/>' : ''}
+          <!-- Outside Hallway Pad (Left of Door) -->
+          <polygon points="22,250 135,205 215,240 102,288" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/>
+          <text x="86" y="274" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700" font-family="sans-serif">OUTSIDE</text>
+
+          <!-- Room Floor & Walls -->
+          <polygon points="150,235 325,158 500,235 325,305" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+          <polygon points="150,235 325,158 325,50 150,128" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+          <polygon points="325,158 500,235 500,128 325,50" fill="${isOn ? '#fefce8' : '#e2e8f0'}" stroke="#64748b" stroke-width="1.5"/>
+
+          <!-- Doorway on Left Wall -->
+          <polygon points="164,228 214,206 214,136 164,158" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+          <polygon points="214,206 238,224 238,154 214,136" fill="#bfdbfe" stroke="#2563eb" stroke-width="1.4" opacity="0.85"/>
+          <text x="188" y="130" text-anchor="middle" fill="#1d4ed8" font-size="9.5" font-weight="800" font-family="sans-serif">DOOR</text>
+
+          <!-- PIR Detection Zone Highlight -->
+          <polygon id="pirZonePoly" points="216,216 325,168 468,232 325,292" fill="${simState.motion ? '#bbf7d0' : '#dcfce7'}" opacity="${simState.motion ? '0.35' : '0.18'}" stroke="#10b981" stroke-width="1.2" stroke-dasharray="5 4"/>
+
+          <circle id="lampGlowCircle" cx="368" cy="158" r="95" fill="#fde047" opacity="${isOn ? '0.28' : '0'}"/>
+
           <!-- Ceiling LED Bulb -->
-          <line x1="355" y1="80" x2="355" y2="118" stroke="#475569" stroke-width="2.5"/>
-          <circle cx="355" cy="134" r="18" fill="${isOn ? '#fef08a' : '#e2e8f0'}" stroke="${isOn ? '#ca8a04' : '#64748b'}" stroke-width="2"/>
-          <text x="355" y="138" text-anchor="middle" fill="${isOn ? '#854d0e' : '#64748b'}" font-size="9" font-weight="700" font-family="sans-serif">${isOn ? 'ON' : 'OFF'}</text>
+          <line x1="368" y1="80" x2="368" y2="118" stroke="#475569" stroke-width="2.5"/>
+          <circle id="ledBulbCircle" cx="368" cy="134" r="18" fill="${isOn ? '#fef08a' : '#e2e8f0'}" stroke="${isOn ? '#ca8a04' : '#64748b'}" stroke-width="2"/>
+          <text id="ledBulbText" x="368" y="138" text-anchor="middle" fill="${isOn ? '#854d0e' : '#64748b'}" font-size="9" font-weight="700" font-family="sans-serif">${isOn ? 'ON' : 'OFF'}</text>
+
           <!-- Mini 5V Fan -->
-          <rect x="414" y="160" width="48" height="48" rx="8" fill="#1e293b"/>
-          <g class="${isOn ? 'fan-spin' : ''}">
-            <line x1="438" y1="170" x2="438" y2="198" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
-            <line x1="424" y1="184" x2="452" y2="184" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
-            <circle cx="438" cy="184" r="5" fill="#e0f2fe"/>
+          <rect x="424" y="160" width="46" height="46" rx="8" fill="#1e293b"/>
+          <g id="fanBlades" class="${isOn ? 'fan-spin' : ''}">
+            <line x1="447" y1="170" x2="447" y2="196" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+            <line x1="434" y1="183" x2="460" y2="183" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="447" cy="183" r="5" fill="#e0f2fe"/>
           </g>
-          <text x="438" y="222" text-anchor="middle" fill="#334155" font-size="10" font-weight="700" font-family="sans-serif">5V Fan ${isOn ? '(Spinning)' : '(Idle)'}</text>
+          <text id="fanLabelText" x="447" y="220" text-anchor="middle" fill="#334155" font-size="9.5" font-weight="700" font-family="sans-serif">5V Fan ${isOn ? '(ON)' : '(OFF)'}</text>
+
           <!-- HC-SR501 PIR Sensor -->
-          <rect x="190" y="132" width="34" height="28" rx="4" fill="#15803d"/>
-          <circle cx="207" cy="146" r="9" fill="${simState.motion ? '#bbf7d0' : '#ffffff'}" stroke="#166534" stroke-width="1.5"/>
-          ${simState.motion ? '<path d="M224,146 L300,205 M224,146 L280,230 M224,146 L320,185" stroke="#22c55e" stroke-width="2" stroke-dasharray="5 3"/>' : ''}
-          <!-- Person silhouette when motion active -->
-          ${simState.motion ? '<g transform="translate(278,195)"><circle cx="14" cy="10" r="9" fill="#111827"/><rect x="5" y="22" width="18" height="28" rx="6" fill="#111827"/></g>' : ''}
+          <rect x="242" y="108" width="32" height="26" rx="4" fill="#15803d"/>
+          <circle id="pirDome" cx="258" cy="121" r="8" fill="${simState.motion ? '#bbf7d0' : '#ffffff'}" stroke="#166534" stroke-width="1.5"/>
+          <line id="pirBeamLine" x1="258" y1="129" x2="${px}" y2="${py - 12}" stroke="#16a34a" stroke-width="2.4" stroke-dasharray="5 3" opacity="${simState.motion ? '1' : '0'}"/>
+
+          <!-- DRAGGABLE PERSON -->
+          <g id="dragPerson" transform="translate(${px}, ${py})" style="cursor:grab;">
+            <!-- Large invisible hit area for effortless finger dragging on iOS/Android -->
+            <circle cx="0" cy="-14" r="34" fill="transparent"/>
+            <ellipse cx="0" cy="14" rx="14" ry="6" fill="#0f172a" opacity="0.18"/>
+            <circle cx="0" cy="-26" r="10" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+            <rect x="-10" y="-14" width="20" height="26" rx="8" fill="#1e293b" stroke="#ffffff" stroke-width="2"/>
+            <rect x="-28" y="-54" width="56" height="17" rx="8.5" fill="#0f172a"/>
+            <text x="0" y="-42" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="700" font-family="sans-serif">Drag me</text>
+          </g>
+
           <!-- Side ESP32 & Relay -->
-          <rect x="536" y="116" width="122" height="148" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
-          <rect x="552" y="132" width="90" height="38" rx="6" fill="#111827"/>
-          <text x="597" y="150" text-anchor="middle" fill="#fff" font-size="10" font-weight="700" font-family="monospace">ESP32</text>
-          <text x="597" y="163" text-anchor="middle" fill="${simState.motion ? '#4ade80' : '#94a3b8'}" font-size="8" font-family="monospace">IO13: ${simState.motion ? 'HIGH' : 'LOW'}</text>
-          <rect x="552" y="186" width="90" height="58" rx="6" fill="${isOn ? '#2563eb' : '#cbd5e1'}"/>
-          <text x="597" y="212" text-anchor="middle" fill="${isOn ? '#fff' : '#475569'}" font-size="10" font-weight="700" font-family="sans-serif">5V RELAY</text>
-          <text x="597" y="228" text-anchor="middle" fill="${isOn ? '#dbeafe' : '#64748b'}" font-size="8.5" font-family="monospace">IO26: ${isOn ? 'CLOSED' : 'OPEN'}</text>
+          <rect x="536" y="106" width="122" height="156" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+          <rect x="552" y="122" width="90" height="42" rx="6" fill="#111827"/>
+          <text x="597" y="140" text-anchor="middle" fill="#fff" font-size="10" font-weight="700" font-family="monospace">ESP32</text>
+          <text id="espIoText" x="597" y="155" text-anchor="middle" fill="${simState.motion ? '#4ade80' : '#94a3b8'}" font-size="8.5" font-family="monospace">IO13: ${simState.motion ? 'HIGH' : 'LOW'}</text>
+          <rect id="relayBoxRect" x="552" y="180" width="90" height="62" rx="6" fill="${isOn ? '#2563eb' : '#cbd5e1'}"/>
+          <text x="597" y="206" text-anchor="middle" fill="${isOn ? '#fff' : '#475569'}" font-size="10" font-weight="700" font-family="sans-serif">5V RELAY</text>
+          <text id="relayStateText" x="597" y="224" text-anchor="middle" fill="${isOn ? '#dbeafe' : '#64748b'}" font-size="8.5" font-family="monospace">IO26: ${isOn ? 'CLOSED' : 'OPEN'}</text>
         </svg>
       `;
+
+      // Smooth continuous Mouse + Touch Dragging (zero grip loss when crossing the door!)
+      const svgEl = document.getElementById('johnSimSvg');
+      const personEl = document.getElementById('dragPerson');
+      const pirBeamLine = document.getElementById('pirBeamLine');
+      const pirZonePoly = document.getElementById('pirZonePoly');
+      const pirDome = document.getElementById('pirDome');
+      const lampGlowCircle = document.getElementById('lampGlowCircle');
+      const ledBulbCircle = document.getElementById('ledBulbCircle');
+      const ledBulbText = document.getElementById('ledBulbText');
+      const fanBlades = document.getElementById('fanBlades');
+      const fanLabelText = document.getElementById('fanLabelText');
+      const espIoText = document.getElementById('espIoText');
+      const relayBoxRect = document.getElementById('relayBoxRect');
+      const relayStateText = document.getElementById('relayStateText');
+      let dragging = false;
+
+      function updateJohnLiveVisuals(x, y) {
+        const inside = isPersonInsideRoom(x, y);
+        simState.motion = inside;
+        const on = inside || simState.manualLight || simState.fireActive;
+        personEl.setAttribute('transform', `translate(${x}, ${y})`);
+        pirBeamLine.setAttribute('x2', x);
+        pirBeamLine.setAttribute('y2', y - 12);
+        pirBeamLine.setAttribute('opacity', inside ? '1' : '0');
+        pirZonePoly.setAttribute('opacity', inside ? '0.35' : '0.18');
+        pirDome.setAttribute('fill', inside ? '#bbf7d0' : '#ffffff');
+        lampGlowCircle.setAttribute('opacity', on ? '0.28' : '0');
+        ledBulbCircle.setAttribute('fill', on ? '#fef08a' : '#e2e8f0');
+        ledBulbCircle.setAttribute('stroke', on ? '#ca8a04' : '#64748b');
+        ledBulbText.textContent = on ? 'ON' : 'OFF';
+        fanBlades.setAttribute('class', on ? 'fan-spin' : '');
+        fanLabelText.textContent = `5V Fan ${on ? '(ON)' : '(OFF)'}`;
+        espIoText.textContent = `IO13: ${inside ? 'HIGH' : 'LOW'}`;
+        espIoText.setAttribute('fill', inside ? '#4ade80' : '#94a3b8');
+        relayBoxRect.setAttribute('fill', on ? '#2563eb' : '#cbd5e1');
+        relayStateText.textContent = `IO26: ${on ? 'CLOSED' : 'OPEN'}`;
+        simStatus.classList.toggle('ok', on);
+        simStatus.textContent = on
+          ? 'Person Inside Room · PIR GPIO 13: HIGH · Relay: ON · LED & Fan ACTIVE'
+          : 'Drag the person through the DOOR into the room to trigger PIR & lights!';
+      }
+
+      function clientToSvg(clientX, clientY) {
+        const rect = svgEl.getBoundingClientRect();
+        const x = ((clientX - rect.left) / rect.width) * 680;
+        const y = ((clientY - rect.top) / rect.height) * 320;
+        return {
+          x: Math.max(48, Math.min(480, Math.round(x))),
+          y: Math.max(135, Math.min(288, Math.round(y)))
+        };
+      }
+
+      personEl.addEventListener('pointerdown', e => {
+        dragging = true;
+        personEl.style.cursor = 'grabbing';
+        try { svgEl.setPointerCapture(e.pointerId); } catch {}
+        e.preventDefault();
+      });
+
+      svgEl.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        const pt = clientToSvg(e.clientX, e.clientY);
+        simState.personX = pt.x;
+        simState.personY = pt.y;
+        updateJohnLiveVisuals(pt.x, pt.y);
+      });
+
+      const stopDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        personEl.style.cursor = 'grab';
+        const toggleBtn = document.getElementById('simWalkToggleBtn');
+        if (toggleBtn) toggleBtn.textContent = simState.motion ? 'Move Outside Door' : 'Move Inside Room';
+      };
+      svgEl.addEventListener('pointerup', stopDrag);
+      svgEl.addEventListener('pointercancel', stopDrag);
+
       simControls.innerHTML = `
-        <button type="button" class="sim-btn success ${simState.motion ? 'active' : ''}" id="simPirBtn">${simState.motion ? 'Person Inside (Leave)' : 'Walk Into Room (PIR)'}</button>
         <button type="button" class="sim-btn ${simState.manualLight ? 'active' : ''}" id="simManualLightBtn">Phone Override: ${simState.manualLight ? 'ON' : 'OFF'}</button>
+        <button type="button" class="sim-btn" id="simWalkToggleBtn">${simState.motion ? 'Move Outside Door' : 'Move Inside Room'}</button>
       `;
-      document.getElementById('simPirBtn').onclick = () => { simState.motion = !simState.motion; renderSimulation(); };
       document.getElementById('simManualLightBtn').onclick = () => { simState.manualLight = !simState.manualLight; renderSimulation(); };
+      document.getElementById('simWalkToggleBtn').onclick = () => {
+        if (simState.motion) { simState.personX = 88; simState.personY = 222; }
+        else { simState.personX = 310; simState.personY = 232; }
+        renderSimulation();
+      };
       simStatus.classList.toggle('ok', isOn);
       simStatus.textContent = isOn
-        ? `PIR: ${simState.motion ? 'MOTION' : 'IDLE'} · Relay GPIO 26/27: ON · LED & Fan ACTIVE`
-        : 'Room Empty · PIR: LOW · Relay: OFF (Saving Electricity)';
+        ? `Person Inside Room · PIR GPIO 13: HIGH · Relay: ON · LED & Fan ACTIVE`
+        : 'Drag the person through the DOOR into the room to trigger PIR & lights!';
       return;
     }
 
