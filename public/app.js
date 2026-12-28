@@ -165,13 +165,14 @@
     let lower = 0;
     for (const [upper, rate, minimum] of bands) {
       bill += (Math.min(kwh, upper) - lower) * rate;
-      if (kwh <= upper) return bill + minimum;
+      if (kwh <= upper) return { energyCharge: bill, serviceCharge: minimum };
       lower = upper;
     }
   }
 
   const powerAppliances = [['LED lighting', 40], ['Fan', 80], ['Refrigerator', 300], ['Kettle', 1800]];
   let activePowerAppliances = null;
+  let powerHoursPerDay = 6;
   const powerStorageKey = 'manita-power-demo-v1';
   let powerUsage = { daily: 2, monthly: 60, days: {} };
   try {
@@ -186,15 +187,23 @@
   function renderPowerMonitor() {
     simStage.innerHTML = `
       <div class="power-monitor">
+        <div class="power-quick-tabs" id="powerQuickTabs" role="tablist" aria-label="Electricity monitor sections">
+          <button type="button" class="power-tab-btn active" data-screen="0">Voltage Monitoring</button>
+          <button type="button" class="power-tab-btn" data-screen="1">Monthly Bill</button>
+          <button type="button" class="power-tab-btn" data-screen="2">Set Limits</button>
+          <button type="button" class="power-tab-btn" data-screen="3">Alerts &amp; Alarm</button>
+          <button type="button" class="power-tab-btn" data-screen="4">Weekly &amp; Daily Records</button>
+        </div>
         <nav class="power-view-nav" aria-label="Meter screens">
           <button type="button" id="powerPrev" aria-label="Previous screen">‹</button>
-          <span id="powerViewName" aria-live="polite">Live sensors</span>
+          <span id="powerViewName" aria-live="polite">Voltage Monitoring</span>
           <button type="button" id="powerNext" aria-label="Next screen">›</button>
         </nav>
-        <div class="power-pages" tabindex="0" aria-label="Swipe or use the arrow keys to change meter screens">
-        <section class="power-page power-live" aria-label="Live sensors">
+        <div class="power-pages" tabindex="0" aria-label="Swipe or use the buttons above to change meter screens">
+        <!-- 1. Voltage Monitoring -->
+        <section class="power-page power-live" aria-label="Voltage Monitoring">
           <div class="power-live-header">
-            <h3>Live sensors</h3>
+            <h3>Voltage Monitoring</h3>
             <span>Simulated readings</span>
           </div>
           <div class="power-live-voltage">
@@ -209,7 +218,51 @@
           </div>
           <div class="power-live-controls" id="powerLiveControls"></div>
         </section>
-        <section class="power-page power-secondary" aria-label="Appliances">
+
+        <!-- 2. Monthly Bill Estimation -->
+        <section class="power-page power-live power-forecast" aria-label="Monthly Bill Estimation">
+          <div class="power-live-header">
+            <h3>Monthly Bill Estimation</h3>
+            <a href="https://nea.org.np/uploads/shares/Tarrif_rates/Consumer_Tarrif_data.pdf#page=1" target="_blank" rel="noopener">NEA domestic · 15 A</a>
+          </div>
+          <div class="power-live-voltage">
+            <span>Estimated electricity cost · 30 days</span>
+            <strong id="powerBill"></strong>
+          </div>
+          <div class="power-forecast-breakdown">
+            <div class="power-cost-bar" aria-hidden="true"><span id="powerCostShare"></span></div>
+            <div class="power-cost-key">
+              <span>Energy charge <strong id="powerEnergyCost"></strong></span>
+              <span>Minimum charge <strong id="powerServiceCost"></strong></span>
+            </div>
+          </div>
+          <div class="power-live-readings">
+            <div><span>Power to devices</span><strong id="powerForecastWatts"></strong></div>
+            <div><span>Projected energy</span><strong id="powerEnergy"></strong></div>
+          </div>
+          <div class="power-live-controls">
+            <div class="sim-slider-wrap">
+              <label for="powerHours">Daily use</label>
+              <input id="powerHours" type="range" min="0" max="24" step="0.5" value="${powerHoursPerDay}">
+              <output id="powerHoursValue" for="powerHours"></output>
+            </div>
+          </div>
+          <p class="power-forecast-note" id="powerBillNote"></p>
+        </section>
+
+        <!-- 3. Set Daily & Monthly Consumption Limits (Owner Control) -->
+        <section class="power-page power-secondary" aria-label="Set Daily &amp; Monthly Limits">
+        <div class="power-card">
+          <h3>Set Daily &amp; Monthly Limits (Owner)</h3>
+          <p>Allow the homeowner to set custom daily and monthly kWh consumption caps.</p>
+          <form class="power-limits" id="powerLimits">
+            <label>Daily Limit (kWh)<input name="daily" type="number" min="0.01" step="0.01" required value="${powerUsage.daily}"></label>
+            <label>Monthly Limit (kWh)<input name="monthly" type="number" min="0.01" step="0.01" required value="${powerUsage.monthly}"></label>
+            <button class="sim-btn active" type="submit">Save Owner Limits</button>
+          </form>
+          <p id="powerUsageTotals"></p>
+          <div class="power-lcd" id="powerLCD"></div>
+        </div>
         <div class="power-card power-load">
           <h3>Requested load</h3>
           <strong class="power-value" id="powerDemand"></strong>
@@ -219,9 +272,41 @@
           </div>
           <p id="powerLimitStatus"></p>
         </div>
+        </section>
+
+        <!-- 4. Mobile Notification & Alarm for Daily / Monthly Limits -->
+        <section class="power-page power-secondary" aria-label="Mobile Alerts &amp; Alarm">
         <div class="power-card">
-          <h3>Appliance readings</h3>
-          <p>Toggle appliances to see their simulated power and current.</p>
+          <h3>Mobile Notification &amp; Limit Alarm</h3>
+          <p>Sends push alert to the owner's phone and triggers an audible buzzer when daily or monthly limits are exceeded.</p>
+          <div class="power-alert-phone">
+            <div class="power-alert-screen">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:0.86rem;">Owner Mobile App</strong>
+                <span id="powerAlarmBadge" class="sim-live-tag">Standby</span>
+              </div>
+              <div id="powerUsageAlert" class="power-alert-banner" role="status">Within both daily &amp; monthly energy limits</div>
+              <div class="power-alert-actions">
+                <button type="button" class="sim-btn danger" id="powerTestDailyAlert">Test Daily Limit Alert &amp; Alarm</button>
+                <button type="button" class="sim-btn danger" id="powerTestMonthlyAlert">Test Monthly Limit Alert &amp; Alarm</button>
+                <button type="button" class="sim-btn" id="powerSilenceAlert">Silence Alarm</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        </section>
+
+        <!-- 5. Weekly & Daily Electricity Consumption Records -->
+        <section class="power-page power-secondary" aria-label="Weekly &amp; Daily Records">
+        <div class="power-card power-history">
+          <h3>Weekly &amp; Daily Consumption Records</h3>
+          <p>Review daily (today) and 7-day weekly electricity consumption records saved locally.</p>
+          <button type="button" class="sim-btn active" id="powerLogHour">Log 1 Simulated Hour to Today</button>
+          <ul id="powerHistory"></ul>
+          <p id="powerSaveStatus" role="status"></p>
+        </div>
+        <div class="power-card">
+          <h3>Appliance Readings</h3>
           <div class="power-appliances">
             ${powerAppliances.map(([name, watts], index) => `
               <label><input type="checkbox" data-appliance="${index}">
@@ -231,40 +316,6 @@
             `).join('')}
           </div>
           <p id="powerTestMode"></p>
-        </div>
-        </section>
-        <section class="power-page power-secondary" aria-label="Bill and limits">
-        <div class="power-card power-bill">
-          <div>
-            <h3>Estimated monthly NEA bill</h3>
-            <strong class="power-value" id="powerBill"></strong>
-          </div>
-          <div class="power-bill-details">
-            <strong id="powerEnergy"></strong>
-            <p>6 h/day × 30 days · NEA domestic 15 A bands</p>
-            <p id="powerBillNote" hidden>Projection uses the requested load before the relay trips.</p>
-          </div>
-        </div>
-        <div class="power-card">
-          <h3>Local LCD</h3>
-          <div class="power-lcd" id="powerLCD"></div>
-          <h3>Energy limits</h3>
-          <form class="power-limits" id="powerLimits">
-            <label>Daily (kWh)<input name="daily" type="number" min="0.01" step="0.01" required value="${powerUsage.daily}"></label>
-            <label>Monthly (kWh)<input name="monthly" type="number" min="0.01" step="0.01" required value="${powerUsage.monthly}"></label>
-            <button class="sim-btn" type="submit">Save limits</button>
-          </form>
-          <p id="powerUsageTotals"></p>
-          <p id="powerUsageAlert" role="status"></p>
-        </div>
-        </section>
-        <section class="power-page power-secondary" aria-label="Usage history">
-        <div class="power-card power-history">
-          <h3>Last 7 days</h3>
-          <p>Log simulated usage to populate the weekly record. Records are saved in this browser.</p>
-          <button type="button" class="sim-btn" id="powerLogHour">Log 1 simulated hour</button>
-          <ul id="powerHistory"></ul>
-          <p id="powerSaveStatus" role="status"></p>
         </div>
         </section>
         </div>
@@ -285,26 +336,37 @@
     const panel = simStage.querySelector('.power-monitor');
     const pages = panel.querySelector('.power-pages');
     const screens = [...pages.children];
+    const quickTabs = [...panel.querySelectorAll('.power-tab-btn')];
     const previous = document.getElementById('powerPrev');
     const next = document.getElementById('powerNext');
     const viewName = document.getElementById('powerViewName');
     let screen = 0;
 
     function showScreen() {
-      const nearest = Math.round(pages.scrollLeft / pages.clientWidth) || 0;
+      const nearest = Math.round(pages.scrollLeft / Math.max(1, pages.clientWidth)) || 0;
       screen = Math.max(0, Math.min(screens.length - 1, nearest));
       screens.forEach((page, index) => { page.inert = index !== screen; });
+      quickTabs.forEach((tab, index) => { tab.classList.toggle('active', index === screen); });
       viewName.textContent = screens[screen].getAttribute('aria-label');
       previous.disabled = screen === 0;
       next.disabled = screen === screens.length - 1;
     }
 
-    function navigate(direction) {
+    function goToScreen(targetIndex) {
+      const idx = Math.max(0, Math.min(screens.length - 1, targetIndex));
       pages.scrollTo({
-        left: Math.max(0, Math.min(screens.length - 1, screen + direction)) * pages.clientWidth,
+        left: idx * pages.clientWidth,
         behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
       });
     }
+
+    function navigate(direction) {
+      goToScreen(screen + direction);
+    }
+
+    quickTabs.forEach(tab => {
+      tab.addEventListener('click', () => goToScreen(Number(tab.dataset.screen)));
+    });
 
     pages.addEventListener('scroll', showScreen, { passive: true });
     pages.addEventListener('keydown', event => {
@@ -315,6 +377,32 @@
     previous.onclick = () => navigate(-1);
     next.onclick = () => navigate(1);
     showScreen();
+
+    // Wire Mobile Notification & Limit Alarm test buttons
+    const powerAlarmBadge = document.getElementById('powerAlarmBadge');
+    const testDailyBtn = document.getElementById('powerTestDailyAlert');
+    const testMonthlyBtn = document.getElementById('powerTestMonthlyAlert');
+    const silenceBtn = document.getElementById('powerSilenceAlert');
+    const alertBanner = document.getElementById('powerUsageAlert');
+
+    testDailyBtn.onclick = () => {
+      startBuzzerAlarm();
+      alertBanner.classList.add('is-alarm');
+      alertBanner.textContent = `MOBILE ALERT: Daily consumption limit (${powerUsage.daily} kWh) exceeded! Alarm sounding!`;
+      if (powerAlarmBadge) powerAlarmBadge.textContent = 'ALARM ON';
+    };
+    testMonthlyBtn.onclick = () => {
+      startBuzzerAlarm();
+      alertBanner.classList.add('is-alarm');
+      alertBanner.textContent = `MOBILE ALERT: Monthly consumption limit (${powerUsage.monthly} kWh) exceeded! Alarm sounding!`;
+      if (powerAlarmBadge) powerAlarmBadge.textContent = 'ALARM ON';
+    };
+    silenceBtn.onclick = () => {
+      stopBuzzerAlarm();
+      alertBanner.classList.remove('is-alarm');
+      if (powerAlarmBadge) powerAlarmBadge.textContent = 'Standby';
+      renderUsage(false);
+    };
 
     const waveform = document.getElementById('powerWaveform');
     const trace = waveform.getContext('2d');
@@ -344,6 +432,12 @@
     const slider = document.getElementById('simPowerSlider');
     const buttons = liveControls.querySelectorAll('[data-watts]');
     const fill = document.getElementById('powerMeterFill');
+    const hoursInput = document.getElementById('powerHours');
+    const hoursValue = document.getElementById('powerHoursValue');
+    const energyCost = document.getElementById('powerEnergyCost');
+    const serviceCost = document.getElementById('powerServiceCost');
+    const costShare = document.getElementById('powerCostShare');
+    const forecastWatts = document.getElementById('powerForecastWatts');
     const billNote = document.getElementById('powerBillNote');
     const readings = Object.fromEntries(
       ['powerDemand', 'powerLimitStatus', 'powerRelay', 'powerDelivered', 'powerCurrent',
@@ -414,29 +508,48 @@
       renderUsage(true);
     };
 
+    function updateForecast() {
+      const monthlyKwh = deliveredWatts / 1000 * powerHoursPerDay * 30;
+      const { energyCharge, serviceCharge } = estimateNEABill(monthlyKwh);
+      const total = energyCharge + serviceCharge;
+      readings.powerBill.textContent = formatNPR(Math.round(total));
+      readings.powerEnergy.textContent = `${monthlyKwh.toFixed(1)} kWh`;
+      forecastWatts.textContent = `${deliveredWatts} W`;
+      energyCost.textContent = formatNPR(Math.round(energyCharge));
+      serviceCost.textContent = formatNPR(serviceCharge);
+      costShare.style.width = `${100 * energyCharge / total}%`;
+      hoursValue.textContent = `${powerHoursPerDay} h/day`;
+      hoursInput.setAttribute('aria-valuetext', `${powerHoursPerDay} hours per day`);
+      billNote.textContent = simState.powerWatts > POWER_LIMIT_WATTS
+        ? 'The relay is open. The forecast includes the tariff’s minimum charge.'
+        : `Forecast at a steady ${deliveredWatts} W for ${powerHoursPerDay} hours a day over 30 days.`;
+      lcd.textContent = `${POWER_SUPPLY_VOLTS} V · ${readings.powerCurrent.textContent} · ${deliveredWatts} W
+${monthlyKwh.toFixed(1)} kWh/mo · ${readings.powerBill.textContent}`;
+    }
+
+    hoursInput.oninput = () => {
+      powerHoursPerDay = Number(hoursInput.value);
+      updateForecast();
+    };
+
     function updatePower(watts) {
       simState.powerWatts = watts;
       const tripped = watts > POWER_LIMIT_WATTS;
       const delivered = tripped ? 0 : watts;
       deliveredWatts = delivered;
       logHour.disabled = delivered === 0;
-      const monthlyKwh = watts / 1000 * 6 * 30;
 
       slider.value = watts;
       slider.setAttribute('aria-valuetext', `${watts} watts`);
       panel.classList.toggle('is-tripped', tripped);
       fill.style.width = `${100 * watts / POWER_MAX_WATTS}%`;
-      billNote.hidden = !tripped;
       readings.powerDemand.textContent = `${watts} W`;
       readings.powerLimitStatus.textContent = `${POWER_LIMIT_WATTS.toLocaleString('en-US')} W cutoff · ${tripped ? 'Limit exceeded' : 'Within limit'}`;
       readings.powerRelay.textContent = tripped ? 'Open · tripped' : 'Closed · on';
       readings.powerDelivered.textContent = `${delivered} W`;
       readings.powerCurrent.textContent = `${(delivered / POWER_SUPPLY_VOLTS).toFixed(2)} A`;
-      readings.powerBill.textContent = formatNPR(Math.round(estimateNEABill(monthlyKwh)));
-      readings.powerEnergy.textContent = `${monthlyKwh.toFixed(1)} kWh/month`;
       readings.powerSliderValue.textContent = `${watts} W`;
-      lcd.textContent = `${POWER_SUPPLY_VOLTS} V · ${readings.powerCurrent.textContent} · ${delivered} W
-${monthlyKwh.toFixed(1)} kWh/mo · ${readings.powerBill.textContent}`;
+      updateForecast();
       document.getElementById('powerTestMode').textContent = activePowerAppliances
         ? 'Appliance loads are included in the requested total.'
         : 'The slider and presets apply a separate test load.';

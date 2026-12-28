@@ -962,6 +962,69 @@ input:focus, select:focus {
   display: block;
 }
 
+.power-monitor {
+  --power-accent: #047857;
+  --power-tint: #ecfdf5;
+  padding: clamp(12px, 3vw, 24px);
+  color: var(--text);
+  background: #eaf0f7;
+}
+
+.power-monitor.is-tripped {
+  --power-accent: #b91c1c;
+  --power-tint: #fef2f2;
+}
+
+.power-card {
+  min-width: 0;
+  padding: 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.power-card h3 {
+  margin: 0 0 4px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.power-card p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.power-value {
+  display: block;
+  font-size: 1.7rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.power-meter {
+  position: relative;
+  height: 8px;
+  margin: 12px 0 8px;
+  border-radius: 6px;
+  background: linear-gradient(to right, #e2e8f0 75%, #fee2e2 75%);
+}
+
+.power-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--power-accent);
+}
+
+.power-meter i {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: #475569;
+}
+
 .sim-controls {
   display: flex;
   flex-wrap: wrap;
@@ -1018,6 +1081,7 @@ input:focus, select:focus {
 
 .sim-slider-wrap input[type="range"] {
   flex: 1;
+  min-width: 0;
   accent-color: var(--text);
   height: 6px;
 }
@@ -1908,6 +1972,78 @@ input:focus, select:focus {
   padding: 12px;
 }
 
+.power-quick-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 2px 10px;
+}
+
+.power-tab-btn {
+  padding: 6px 11px;
+  min-height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.power-tab-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.power-tab-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22);
+}
+
+.power-alert-phone {
+  background: #0f172a;
+  border-radius: 18px;
+  padding: 10px;
+  color: #fff;
+}
+
+.power-alert-screen {
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.power-alert-banner {
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  background: var(--green-soft);
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+}
+
+.power-alert-banner.is-alarm {
+  background: #fef2f2;
+  border-color: #ef4444;
+  color: #b91c1c;
+}
+
+.power-alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .dl-minimal-wrap {
   display: flex;
   flex-direction: column;
@@ -1946,4 +2082,324 @@ input:focus, select:focus {
   .nav-item.active {
     background: var(--bg-subtle);
   }
+}
+
+.power-appliances {
+  margin-top: 8px;
+}
+
+.power-appliances label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.78rem;
+}
+
+.power-appliances small {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.power-appliances strong {
+  grid-column: 2;
+  color: var(--text-muted);
+}
+
+.power-lcd {
+  margin: 4px 0 12px;
+  border-radius: 6px;
+  background: #132921;
+  color: #b5f4cc;
+  padding: 8px;
+  font: 0.78rem/1.5 ui-monospace, monospace;
+  white-space: pre-line;
+}
+
+.power-limits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 6px;
+}
+
+.power-limits label {
+  display: grid;
+  flex: 1 1 75px;
+  gap: 3px;
+  font-size: 0.75rem;
+}
+
+.power-limits input {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px;
+}
+
+.power-card .power-breach {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.power-history {
+  grid-column: 1 / -1;
+}
+
+.power-history button {
+  margin-top: 8px;
+}
+
+.power-history ul {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.power-history li {
+  display: grid;
+  grid-template-columns: 3em 1fr 7em;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.power-history li span {
+  height: 8px;
+  border-radius: 6px;
+  background: #e2e8f0;
+}
+
+.power-history li i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: #2563eb;
+}
+
+.power-view-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.power-view-nav button {
+  width: 42px;
+  height: 42px;
+  border: 1px solid #bfcee0;
+  border-radius: 10px;
+  color: #112843;
+  background: #fff;
+  font-size: 1.65rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.power-view-nav button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.power-pages {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: 18px;
+  background: #101e2e;
+}
+
+.power-pages::-webkit-scrollbar {
+  display: none;
+}
+
+.power-page {
+  flex: 0 0 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  scroll-snap-align: start;
+}
+
+.power-live {
+  background: radial-gradient(ellipse at 76% 20%, #183e49, transparent 64%), #101e2e;
+  color: #f4fbff;
+  padding: clamp(14px, 4vw, 28px);
+}
+
+.power-live-header,
+.power-live-readings {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.power-live-header {
+  align-items: baseline;
+}
+
+.power-live-header h3 {
+  margin: 0;
+  font-size: clamp(1.3rem, 4vw, 1.75rem);
+  line-height: 1.1;
+}
+
+.power-live-header span,
+.power-live-voltage span,
+.power-live-readings span {
+  color: #aac8d4;
+  font-size: 0.74rem;
+}
+
+.power-live-voltage {
+  margin-top: 22px;
+}
+
+.power-live-voltage strong {
+  display: block;
+  font-size: clamp(3.4rem, 11vw, 5.6rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.065em;
+}
+
+.power-live-voltage small {
+  color: #69f1c8;
+  font-size: 0.44em;
+  letter-spacing: normal;
+}
+
+.power-waveform {
+  display: block;
+  width: 100%;
+  height: clamp(65px, 16vw, 130px);
+  margin: 10px 0 14px;
+  background: #102632;
+  border-radius: 8px;
+}
+
+.power-live-readings > div {
+  flex: 1;
+  min-width: 0;
+  border-top: 1px solid #36515f;
+  padding-top: 8px;
+}
+
+.power-live-readings strong {
+  display: block;
+  margin-top: 2px;
+  font-size: clamp(0.9rem, 3vw, 1.5rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.is-tripped #powerRelay {
+  color: #ffaaaa;
+}
+
+.power-live-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.power-live-controls .sim-slider-wrap {
+  color: #d1e4ed;
+  min-height: 30px;
+}
+
+.power-live-controls input[type="range"] {
+  accent-color: #69f1c8;
+}
+
+.power-live-controls .sim-btn {
+  color: #e1f1f8;
+  background: #203648;
+  border-color: #3e5b70;
+}
+
+.power-live-controls .sim-btn.active {
+  color: #0d3228;
+  background: #69f1c8;
+}
+
+.power-live-controls .sim-btn.danger.active {
+  color: #4d1414;
+  background: #ffaaaa;
+}
+
+.power-secondary {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: clamp(14px, 4vw, 28px);
+  background: #f4f7fb;
+}
+
+.sim-controls:empty {
+  display: none;
+}
+
+.power-forecast .power-live-header a {
+  color: #aac8d4;
+  font-size: 0.74rem;
+  text-align: right;
+}
+
+.power-forecast-breakdown {
+  margin: 20px 0;
+}
+
+.power-cost-bar {
+  height: 14px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #7893ad;
+}
+
+.power-cost-bar span {
+  display: block;
+  height: 100%;
+  background: #69f1c8;
+}
+
+.power-cost-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-top: 8px;
+  color: #c5dfe9;
+  font-size: 0.75rem;
+}
+
+.power-cost-key span::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: #69f1c8;
+  content: "";
+}
+
+.power-cost-key span + span::before {
+  background: #7893ad;
+}
+
+.power-forecast-note {
+  margin: 8px 0 0;
+  color: #aac8d4;
+  font-size: 0.75rem;
 }
