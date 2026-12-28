@@ -970,32 +970,43 @@ input:focus, select:focus {
 }
 
 .bp-canvas-card {
-  border: 1px solid #bfdbfe;
+  border: 1px solid #1e3a5f;
   border-radius: var(--radius);
-  background: #f8fbff;
-  background-image:
-    linear-gradient(to right, rgba(59, 130, 246, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(59, 130, 246, 0.08) 1px, transparent 1px);
-  background-size: 18px 18px;
-  padding: 12px;
+  background: #0e2a47;
+  padding: 10px;
   overflow: hidden;
+  cursor: pointer;
+  position: relative;
 }
 
 .bp-canvas-label {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   font-size: 0.68rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #1d4ed8;
+  color: #93c5fd;
   margin-bottom: 8px;
+  padding: 0 2px;
 }
 
+.bp-canvas-card img,
 .bp-canvas-card svg {
   width: 100%;
   height: auto;
   display: block;
+  border-radius: 6px;
+}
+
+.bp-zoom-hint {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #bfdbfe;
+  background: rgba(15, 23, 42, 0.55);
+  padding: 2px 8px;
+  border-radius: 999px;
 }
 
 .bp-section-card {
