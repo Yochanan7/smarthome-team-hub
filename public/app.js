@@ -36,16 +36,39 @@
   const btnModelFull = document.getElementById('btnModelFull');
   const btnModelSub = document.getElementById('btnModelSub');
 
-  // Wire the 3 minimalist dropdown buttons (Simulation, Blueprint, Equipment)
-  document.querySelectorAll('.acc-trigger').forEach(trigger => {
-    trigger.addEventListener('click', () => {
+  // Wire & persist the 3 minimalist dropdown buttons (Simulation, Blueprint, Equipment) across refreshes
+  function loadOpenAccordions() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('smarthome_open_acc') || 'null');
+      if (Array.isArray(saved)) return new Set(saved);
+    } catch {}
+    return new Set(['sim']);
+  }
+
+  const openAccordions = loadOpenAccordions();
+
+  function syncAccordionsUI() {
+    document.querySelectorAll('.acc-trigger').forEach(trigger => {
+      const key = trigger.dataset.acc;
       const card = trigger.closest('.acc-card');
       const body = card.querySelector('.acc-body');
-      const isOpen = card.classList.toggle('open');
+      const isOpen = openAccordions.has(key);
+      card.classList.toggle('open', isOpen);
       body.classList.toggle('hidden', !isOpen);
       trigger.setAttribute('aria-expanded', String(isOpen));
     });
+  }
+
+  document.querySelectorAll('.acc-trigger').forEach(trigger => {
+    trigger.addEventListener('click', () => {
+      const key = trigger.dataset.acc;
+      if (openAccordions.has(key)) openAccordions.delete(key);
+      else openAccordions.add(key);
+      localStorage.setItem('smarthome_open_acc', JSON.stringify([...openAccordions]));
+      syncAccordionsUI();
+    });
   });
+  syncAccordionsUI();
 
   const REAL_MODELS = {
     all: { label: 'Full House', title: 'Complete 5-Subsystem Smart Home Simulation' },
@@ -55,7 +78,7 @@
     manita: { label: 'Electricity Monitor', title: 'Electricity Monitor — Live NEA Bill Simulation' },
     yujal: { label: 'Fire Detection', title: 'Fire & Smoke Detection — Live Kitchen Simulation' }
   };
-  let realModelMode = 'all'; // 'all' | 'sub'
+  let realModelMode = localStorage.getItem('smarthome_model_mode') || 'sub'; // 'sub' (primary) | 'all' (Full House)
 
   const simState = {
     motion: false,
@@ -1949,11 +1972,13 @@
 
   btnModelFull.addEventListener('click', () => {
     realModelMode = 'all';
+    localStorage.setItem('smarthome_model_mode', 'all');
     syncRealModelUI();
   });
 
   btnModelSub.addEventListener('click', () => {
     realModelMode = 'sub';
+    localStorage.setItem('smarthome_model_mode', 'sub');
     syncRealModelUI();
   });
 
