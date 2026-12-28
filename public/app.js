@@ -26,55 +26,60 @@
   const bpContent = document.getElementById('bpContent');
   const finalModelTitle = document.getElementById('finalModelTitle');
   const finalModelImg = document.getElementById('finalModelImg');
-  const finalModelSubTabs = document.getElementById('finalModelSubTabs');
+  const btnModelFull = document.getElementById('btnModelFull');
+  const btnModelSub = document.getElementById('btnModelSub');
   const finalModelZoomBtn = document.getElementById('finalModelZoomBtn');
 
   const REAL_MODELS = {
     all: {
+      label: 'Full House',
       title: 'Complete 5-Subsystem Smart Home Tabletop Build',
       img: '/images/final-model.svg',
       note: 'Complete 5-subsystem tabletop exhibition build'
     },
     john: {
+      label: 'Smart Lighting',
       title: 'Smart Lighting & Fan — Real-Life Room Model',
       img: '/images/model-lighting.svg',
       note: 'John Limbu • PIR Sensor + 5V Relay + LED & Mini Fan'
     },
     kristina: {
+      label: 'Smart Door',
       title: 'Smart Door Security — Real-Life Entrance Model',
       img: '/images/model-door.svg',
       note: 'Kristina Baskota • 4x4 Keypad + RFID + LCD + ESP32-CAM + SG90'
     },
     babin: {
+      label: 'Automated Gate',
       title: 'Automated Vehicle Gate — Real-Life Driveway Model',
       img: '/images/model-gate.svg',
       note: 'Babin Maden • HC-SR04 + MG995 Gate Arm + IR Exit Safety'
     },
     manita: {
+      label: 'Electricity Monitor',
       title: 'Electricity Monitoring — Real-Life Power Box Model',
       img: '/images/model-power.svg',
       note: 'Manita Dhakal • Insulated ZMPT101B + ACS712 + NEA Bill'
     },
     yujal: {
+      label: 'Fire Detection',
       title: 'Fire & Smoke Detection — Real-Life Kitchen Model',
       img: '/images/model-fire.svg',
       note: 'Yujal Poudel • Ceiling MQ-2 + Buzzer + LEDs + 9V Backup'
     }
   };
-  let activeRealModel = 'all';
+  let realModelMode = 'all'; // 'all' | 'sub'
 
-  function setRealModel(key) {
-    activeRealModel = REAL_MODELS[key] ? key : 'all';
-    const m = REAL_MODELS[activeRealModel];
-    finalModelTitle.textContent = m.title;
-    finalModelImg.src = m.img;
-    finalModelSubTabs.querySelectorAll('.final-sub-pill').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.model === activeRealModel);
-    });
-    if (activeRealModel !== 'all' && BLUEPRINTS[activeRealModel]) {
-      activeBlueprintId = activeRealModel;
-      renderBlueprint();
-    }
+  function syncRealModelUI() {
+    const subKey = REAL_MODELS[activeBlueprintId] ? activeBlueprintId : 'john';
+    const subModel = REAL_MODELS[subKey];
+    const active = realModelMode === 'sub' ? subModel : REAL_MODELS.all;
+
+    btnModelSub.textContent = subModel.label;
+    btnModelFull.classList.toggle('active', realModelMode === 'all');
+    btnModelSub.classList.toggle('active', realModelMode === 'sub');
+    finalModelTitle.textContent = active.title;
+    finalModelImg.src = active.img;
   }
 
   const nextDeadlineTitle = document.getElementById('nextDeadlineTitle');
@@ -508,6 +513,7 @@
       activeBlueprintId = myUserId && BLUEPRINTS[myUserId] ? myUserId : 'john';
     }
     const bp = BLUEPRINTS[activeBlueprintId];
+    syncRealModelUI();
     const member = appState.members.find(m => m.id === activeBlueprintId);
     const items = member ? member.items : [];
     const equipSubtotal = items.reduce((sum, i) => sum + (Number(i.price) || 0), 0);
@@ -1039,15 +1045,19 @@
   navBlueprint.addEventListener('click', () => setView('blueprint'));
   navDeadlines.addEventListener('click', () => setView('deadlines'));
 
-  finalModelSubTabs.querySelectorAll('.final-sub-pill').forEach(btn => {
-    btn.addEventListener('click', e => {
-      e.stopPropagation();
-      setRealModel(btn.dataset.model);
-    });
+  btnModelFull.addEventListener('click', () => {
+    realModelMode = 'all';
+    syncRealModelUI();
+  });
+
+  btnModelSub.addEventListener('click', () => {
+    realModelMode = 'sub';
+    syncRealModelUI();
   });
 
   function openFinalModelZoom() {
-    const m = REAL_MODELS[activeRealModel] || REAL_MODELS.all;
+    const subKey = REAL_MODELS[activeBlueprintId] ? activeBlueprintId : 'john';
+    const m = realModelMode === 'sub' ? REAL_MODELS[subKey] : REAL_MODELS.all;
     photoModalTitle.textContent = m.title;
     photoModalImg.src = m.img;
     photoModalNote.textContent = m.note;
