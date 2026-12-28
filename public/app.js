@@ -871,17 +871,6 @@
     });
 
     bpContent.innerHTML = `
-      <div class="bp-header-card">
-        <div>
-          <div class="bp-title">${escapeHtml(bp.title)}</div>
-          <div class="bp-owner">${escapeHtml(bp.owner)} • Prototype before making</div>
-        </div>
-        <button id="copyBlueprintBtn" class="copy-bp-btn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-          <span>Copy Model</span>
-        </button>
-      </div>
-
       <div id="bpCanvasCard" class="bp-canvas-card" title="Tap to zoom blueprint">
         <div class="bp-canvas-label">
           <span>${escapeHtml(bp.scale)}</span>
@@ -946,12 +935,6 @@
         photoModalPrice.textContent = formatNPR(item.price);
         photoModal.classList.remove('hidden');
       });
-    });
-
-    const copyBtn = document.getElementById('copyBlueprintBtn');
-    copyBtn.addEventListener('click', async () => {
-      const ok = await copyToClipboard(buildBlueprintCopyText(activeBlueprintId));
-      showSavedToast(ok ? 'Blueprint model copied!' : 'Tap again to copy');
     });
 
     const canvasCard = document.getElementById('bpCanvasCard');
