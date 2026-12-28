@@ -66,10 +66,10 @@
   <polygon points="390,134 550,202 550,114 390,46" fill="url(#wallShade)" stroke="#64748b" stroke-width="1.5"/>
   <!-- Interior Floor -->
   <polygon points="240,198 390,134 550,202 400,266" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
-  <!-- Interior Partition Wall between Living Room & Kitchen -->
+  <!-- Interior Partition Wall between Living Room &amp; Kitchen -->
   <polygon points="390,134 390,74 335,98 335,158" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2"/>
 
-  <!-- 1. SMART LIGHTING & FAN (John) — Living Room Right Side -->
+  <!-- 1. SMART LIGHTING &amp; FAN (John) — Living Room Right Side -->
   <g>
     <circle cx="448" cy="158" r="46" fill="url(#lampGlow)"/>
     <!-- Ceiling LED Bulb -->
@@ -102,7 +102,7 @@
     <polygon points="348,244 432,280 432,216 348,180" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
     <!-- Door Leaf -->
     <polygon points="366,252 402,267 402,214 366,199" fill="#e0e7ff" stroke="#4f46e5" stroke-width="1.6"/>
-    <!-- Tiny 4x4 Keypad & RFID -->
+    <!-- Tiny 4x4 Keypad &amp; RFID -->
     <rect x="408" y="236" width="14" height="18" rx="2" fill="#1e293b"/>
     <rect x="408" y="218" width="14" height="12" rx="2" fill="#2563eb"/>
     <!-- Tiny LCD + ESP32-CAM above door -->
@@ -110,7 +110,7 @@
     <circle cx="384" cy="178" r="4" fill="#111827"/>
   </g>
 
-  <!-- 4. ELECTRONICS & ELECTRICITY MONITORING BAY (Manita + Core ESP32) — Right Side of Board -->
+  <!-- 4. ELECTRONICS &amp; ELECTRICITY MONITORING BAY (Manita + Core ESP32) — Right Side of Board -->
   <g>
     <polygon points="484,290 598,240 658,266 544,316" fill="#ffffff" stroke="#475569" stroke-width="1.4"/>
     <!-- ESP32 Core Board -->

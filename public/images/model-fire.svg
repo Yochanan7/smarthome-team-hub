@@ -37,6 +37,6 @@
     <text x="594" y="240" text-anchor="middle" fill="#fde047" font-size="9.5" font-weight="700" font-family="monospace">9V BACKUP</text>
   
   <rect x="18" y="16" width="250" height="44" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
-  <text x="32" y="35" fill="#111827" font-size="12" font-weight="700" font-family="sans-serif">5. Fire & Smoke Detection Model</text>
+  <text x="32" y="35" fill="#111827" font-size="12" font-weight="700" font-family="sans-serif">5. Fire &amp; Smoke Detection Model</text>
   <text x="32" y="50" fill="#64748b" font-size="10" font-family="sans-serif">Yujal Poudel • Kitchen Safety Prototype</text>
 </svg>
