@@ -527,16 +527,17 @@ html, body {
 }
 
 .photo-modal-card {
-  max-width: 400px;
+  max-width: min(94vw, 880px);
 }
 
 .photo-preview-wrap {
   width: 100%;
-  aspect-ratio: 4 / 3;
+  max-height: 70dvh;
   background: var(--bg-subtle);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  overflow: hidden;
+  border-radius: 10px;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -544,8 +545,10 @@ html, body {
 
 .photo-preview-wrap img {
   width: 100%;
-  height: 100%;
+  height: auto;
+  max-height: 68dvh;
   object-fit: contain;
+  display: block;
 }
 
 .photo-modal-footer {
@@ -1012,10 +1015,10 @@ input:focus, select:focus {
 }
 
 .bp-canvas-card {
-  border: 1px solid #1e3a5f;
+  border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: #0e2a47;
-  padding: 10px;
+  background: var(--bg);
+  padding: 0;
   overflow: hidden;
   cursor: pointer;
   position: relative;
@@ -1025,13 +1028,14 @@ input:focus, select:focus {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #93c5fd;
-  margin-bottom: 8px;
-  padding: 0 2px;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 14px;
 }
 
 .bp-canvas-card img,
@@ -1039,15 +1043,15 @@ input:focus, select:focus {
   width: 100%;
   height: auto;
   display: block;
-  border-radius: 6px;
 }
 
 .bp-zoom-hint {
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 600;
-  color: #bfdbfe;
-  background: rgba(15, 23, 42, 0.55);
-  padding: 2px 8px;
+  color: var(--text-muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 2px 9px;
   border-radius: 999px;
 }
 
