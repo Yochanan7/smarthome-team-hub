@@ -173,6 +173,8 @@
   const powerAppliances = [['LED lighting', 40], ['Fan', 80], ['Refrigerator', 300], ['Kettle', 1800]];
   let activePowerAppliances = null;
   let powerHoursPerDay = 6;
+  let manitaTab = 'voltage'; // 'voltage' | 'bill' | 'limits' | 'alerts' | 'records'
+  let manitaAppliancesOn = { bulb: true, fan: true, heater: false };
   const powerStorageKey = 'manita-power-demo-v1';
   let powerUsage = { daily: 2, monthly: 60, days: {} };
   try {
@@ -185,412 +187,276 @@
   }
 
   function renderPowerMonitor() {
+    const now = new Date();
+    const today = powerDateKey(now);
+    const bulbW = manitaAppliancesOn.bulb ? 40 : 0;
+    const fanW = manitaAppliancesOn.fan ? 75 : 0;
+    const heaterW = manitaAppliancesOn.heater ? 1850 : 0;
+    const totalW = bulbW + fanW + heaterW;
+    simState.powerWatts = totalW;
+
+    const tripped = totalW > POWER_LIMIT_WATTS;
+    const deliveredW = tripped ? 0 : totalW;
+    const amps = (deliveredW / POWER_SUPPLY_VOLTS).toFixed(2);
+    const monthlyKwh = (deliveredW / 1000) * powerHoursPerDay * 30;
+    const { energyCharge, serviceCharge } = estimateNEABill(monthlyKwh);
+    const estBill = Math.round(energyCharge + serviceCharge);
+
+    const dailyWh = powerUsage.days[today] || 0;
+    const monthlyWh = Object.entries(powerUsage.days)
+      .filter(([day]) => day.startsWith(today.slice(0, 7)))
+      .reduce((sum, [, wh]) => sum + wh, 0);
+    const dailyOver = dailyWh > powerUsage.daily * 1000;
+    const monthlyOver = monthlyWh > powerUsage.monthly * 1000;
+    const anyAlert = tripped || dailyOver || monthlyOver;
+
+    // 1. Real 3D IoT Hardware Stage (Appliances -> ACS712/ZMPT101B/Relay/ESP32 -> Owner Phone)
     simStage.innerHTML = `
-      <div class="power-monitor">
-        <div class="power-quick-tabs" id="powerQuickTabs" role="tablist" aria-label="Electricity monitor sections">
-          <button type="button" class="power-tab-btn active" data-screen="0">Voltage Monitoring</button>
-          <button type="button" class="power-tab-btn" data-screen="1">Monthly Bill</button>
-          <button type="button" class="power-tab-btn" data-screen="2">Set Limits</button>
-          <button type="button" class="power-tab-btn" data-screen="3">Alerts &amp; Alarm</button>
-          <button type="button" class="power-tab-btn" data-screen="4">Weekly &amp; Daily Records</button>
-        </div>
-        <nav class="power-view-nav" aria-label="Meter screens">
-          <button type="button" id="powerPrev" aria-label="Previous screen">‹</button>
-          <span id="powerViewName" aria-live="polite">Voltage Monitoring</span>
-          <button type="button" id="powerNext" aria-label="Next screen">›</button>
-        </nav>
-        <div class="power-pages" tabindex="0" aria-label="Swipe or use the buttons above to change meter screens">
-        <!-- 1. Voltage Monitoring -->
-        <section class="power-page power-live" aria-label="Voltage Monitoring">
-          <div class="power-live-header">
-            <h3>Voltage Monitoring</h3>
-            <span>Simulated readings</span>
-          </div>
-          <div class="power-live-voltage">
-            <span>AC voltage · ZMPT101B</span>
-            <strong>${POWER_SUPPLY_VOLTS} <small>V</small></strong>
-          </div>
-          <canvas class="power-waveform" id="powerWaveform" width="720" height="130" aria-hidden="true"></canvas>
-          <div class="power-live-readings">
-            <div><span>Current · ACS712</span><strong id="powerCurrent"></strong></div>
-            <div><span>Power to devices</span><strong id="powerDelivered"></strong></div>
-            <div><span>Relay</span><strong id="powerRelay"></strong></div>
-          </div>
-          <div class="power-live-controls" id="powerLiveControls"></div>
-        </section>
+      <svg viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg" style="user-select:none;-webkit-user-select:none;">
+        <rect width="680" height="320" fill="#f8fafc"/>
 
-        <!-- 2. Monthly Bill Estimation -->
-        <section class="power-page power-live power-forecast" aria-label="Monthly Bill Estimation">
-          <div class="power-live-header">
-            <h3>Monthly Bill Estimation</h3>
-            <a href="https://nea.org.np/uploads/shares/Tarrif_rates/Consumer_Tarrif_data.pdf#page=1" target="_blank" rel="noopener">NEA domestic · 15 A</a>
-          </div>
-          <div class="power-live-voltage">
-            <span>Estimated electricity cost · 30 days</span>
-            <strong id="powerBill"></strong>
-          </div>
-          <div class="power-forecast-breakdown">
-            <div class="power-cost-bar" aria-hidden="true"><span id="powerCostShare"></span></div>
-            <div class="power-cost-key">
-              <span>Energy charge <strong id="powerEnergyCost"></strong></span>
-              <span>Minimum charge <strong id="powerServiceCost"></strong></span>
-            </div>
-          </div>
-          <div class="power-live-readings">
-            <div><span>Power to devices</span><strong id="powerForecastWatts"></strong></div>
-            <div><span>Projected energy</span><strong id="powerEnergy"></strong></div>
-          </div>
-          <div class="power-live-controls">
-            <div class="sim-slider-wrap">
-              <label for="powerHours">Daily use</label>
-              <input id="powerHours" type="range" min="0" max="24" step="0.5" value="${powerHoursPerDay}">
-              <output id="powerHoursValue" for="powerHours"></output>
-            </div>
-          </div>
-          <p class="power-forecast-note" id="powerBillNote"></p>
-        </section>
+        <!-- LEFT: 3D HOME APPLIANCES (Clickable!) -->
+        <rect x="20" y="26" width="186" height="268" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/>
+        <text x="113" y="48" text-anchor="middle" fill="#475569" font-size="9.5" font-weight="800" font-family="sans-serif">HOME LOADS (TAP TO TOGGLE)</text>
 
-        <!-- 3. Set Daily & Monthly Consumption Limits (Owner Control) -->
-        <section class="power-page power-secondary" aria-label="Set Daily &amp; Monthly Limits">
-        <div class="power-card">
-          <h3>Set Daily &amp; Monthly Limits (Owner)</h3>
-          <p>Allow the homeowner to set custom daily and monthly kWh consumption caps.</p>
-          <form class="power-limits" id="powerLimits">
-            <label>Daily Limit (kWh)<input name="daily" type="number" min="0.01" step="0.01" required value="${powerUsage.daily}"></label>
-            <label>Monthly Limit (kWh)<input name="monthly" type="number" min="0.01" step="0.01" required value="${powerUsage.monthly}"></label>
-            <button class="sim-btn active" type="submit">Save Owner Limits</button>
-          </form>
-          <p id="powerUsageTotals"></p>
-          <div class="power-lcd" id="powerLCD"></div>
-        </div>
-        <div class="power-card power-load">
-          <h3>Requested load</h3>
-          <strong class="power-value" id="powerDemand"></strong>
-          <div class="power-meter" aria-hidden="true">
-            <span id="powerMeterFill"></span>
-            <i style="left:${100 * POWER_LIMIT_WATTS / POWER_MAX_WATTS}%"></i>
-          </div>
-          <p id="powerLimitStatus"></p>
-        </div>
-        </section>
+        <!-- Appliance 1: LED Bulb (40W) -->
+        <g id="mAppBulb" style="cursor:pointer;">
+          <rect x="34" y="62" width="158" height="62" rx="10" fill="${manitaAppliancesOn.bulb && !tripped ? '#fefce8' : '#f8fafc'}" stroke="${manitaAppliancesOn.bulb ? '#eab308' : '#e2e8f0'}" stroke-width="1.8"/>
+          <circle cx="64" cy="93" r="16" fill="${manitaAppliancesOn.bulb && !tripped ? '#fef08a' : '#e2e8f0'}" stroke="${manitaAppliancesOn.bulb && !tripped ? '#ca8a04' : '#94a3b8'}" stroke-width="2"/>
+          <text x="92" y="88" fill="#0f172a" font-size="10.5" font-weight="800" font-family="sans-serif">LED Light</text>
+          <text x="92" y="104" fill="#64748b" font-size="9" font-family="monospace">40 W · ${manitaAppliancesOn.bulb ? (tripped ? 'CUT' : 'ON') : 'OFF'}</text>
+        </g>
 
-        <!-- 4. Mobile Notification & Alarm for Daily / Monthly Limits -->
-        <section class="power-page power-secondary" aria-label="Mobile Alerts &amp; Alarm">
-        <div class="power-card">
-          <h3>Mobile Notification &amp; Limit Alarm</h3>
-          <p>Sends push alert to the owner's phone and triggers an audible buzzer when daily or monthly limits are exceeded.</p>
-          <div class="power-alert-phone">
-            <div class="power-alert-screen">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <strong style="font-size:0.86rem;">Owner Mobile App</strong>
-                <span id="powerAlarmBadge" class="sim-live-tag">Standby</span>
-              </div>
-              <div id="powerUsageAlert" class="power-alert-banner" role="status">Within both daily &amp; monthly energy limits</div>
-              <div class="power-alert-actions">
-                <button type="button" class="sim-btn danger" id="powerTestDailyAlert">Test Daily Limit Alert &amp; Alarm</button>
-                <button type="button" class="sim-btn danger" id="powerTestMonthlyAlert">Test Monthly Limit Alert &amp; Alarm</button>
-                <button type="button" class="sim-btn" id="powerSilenceAlert">Silence Alarm</button>
-              </div>
-            </div>
-          </div>
-        </div>
-        </section>
+        <!-- Appliance 2: Room Fan (75W) -->
+        <g id="mAppFan" style="cursor:pointer;">
+          <rect x="34" y="136" width="158" height="62" rx="10" fill="${manitaAppliancesOn.fan && !tripped ? '#eff6ff' : '#f8fafc'}" stroke="${manitaAppliancesOn.fan ? '#2563eb' : '#e2e8f0'}" stroke-width="1.8"/>
+          <rect x="48" y="151" width="32" height="32" rx="7" fill="#1e293b"/>
+          <g class="${manitaAppliancesOn.fan && !tripped ? 'fan-spin' : ''}">
+            <line x1="64" y1="158" x2="64" y2="176" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+            <line x1="55" y1="167" x2="73" y2="167" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+          </g>
+          <text x="92" y="162" fill="#0f172a" font-size="10.5" font-weight="800" font-family="sans-serif">Room Fan</text>
+          <text x="92" y="178" fill="#64748b" font-size="9" font-family="monospace">75 W · ${manitaAppliancesOn.fan ? (tripped ? 'CUT' : 'ON') : 'OFF'}</text>
+        </g>
 
-        <!-- 5. Weekly & Daily Electricity Consumption Records -->
-        <section class="power-page power-secondary" aria-label="Weekly &amp; Daily Records">
-        <div class="power-card power-history">
-          <h3>Weekly &amp; Daily Consumption Records</h3>
-          <p>Review daily (today) and 7-day weekly electricity consumption records saved locally.</p>
-          <button type="button" class="sim-btn active" id="powerLogHour">Log 1 Simulated Hour to Today</button>
-          <ul id="powerHistory"></ul>
-          <p id="powerSaveStatus" role="status"></p>
+        <!-- Appliance 3: Electric Heater / Kettle (1850W - triggers Overload!) -->
+        <g id="mAppHeater" style="cursor:pointer;">
+          <rect x="34" y="210" width="158" height="66" rx="10" fill="${manitaAppliancesOn.heater ? (tripped ? '#fef2f2' : '#fff7ed') : '#f8fafc'}" stroke="${manitaAppliancesOn.heater ? '#ea580c' : '#e2e8f0'}" stroke-width="1.8"/>
+          <rect x="48" y="227" width="32" height="32" rx="7" fill="${manitaAppliancesOn.heater && !tripped ? '#ea580c' : '#94a3b8'}"/>
+          <text x="64" y="247" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800" font-family="sans-serif">HOT</text>
+          <text x="92" y="236" fill="#0f172a" font-size="10.5" font-weight="800" font-family="sans-serif">Heater / Kettle</text>
+          <text x="92" y="252" fill="${manitaAppliancesOn.heater ? '#c2410c' : '#64748b'}" font-size="9" font-weight="700" font-family="monospace">1850 W · ${manitaAppliancesOn.heater ? (tripped ? 'TRIPPED' : 'ON') : 'OFF'}</text>
+        </g>
+
+        <!-- MIDDLE: INSULATED IoT HARDWARE MONITOR BOX -->
+        <rect x="242" y="26" width="234" height="268" rx="14" fill="#ffffff" stroke="${tripped ? '#dc2626' : '#475569'}" stroke-width="2"/>
+        <rect x="254" y="38" width="210" height="24" rx="6" fill="${tripped ? '#fef2f2' : '#fffbeb'}" stroke="${tripped ? '#f87171' : '#fcd34d'}"/>
+        <text x="359" y="54" text-anchor="middle" fill="${tripped ? '#b91c1c' : '#92400e'}" font-size="8.5" font-weight="800" font-family="sans-serif">${tripped ? 'OVERLOAD CUTOFF (>1800W)' : 'INSULATED IoT SENSOR BOX'}</text>
+
+        <!-- ZMPT101B Voltage Sensor -->
+        <rect x="258" y="76" width="96" height="62" rx="8" fill="#1d4ed8"/>
+        <text x="306" y="98" text-anchor="middle" fill="#bfdbfe" font-size="8.5" font-weight="700" font-family="sans-serif">ZMPT101B</text>
+        <text x="306" y="122" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="800" font-family="monospace">${POWER_SUPPLY_VOLTS} V</text>
+
+        <!-- ACS712 Current Sensor -->
+        <rect x="364" y="76" width="96" height="62" rx="8" fill="#2563eb"/>
+        <text x="412" y="98" text-anchor="middle" fill="#bfdbfe" font-size="8.5" font-weight="700" font-family="sans-serif">ACS712 20A</text>
+        <text x="412" y="122" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="800" font-family="monospace">${amps} A</text>
+
+        <!-- 1-CH Safety Cutoff Relay -->
+        <rect x="258" y="152" width="202" height="52" rx="8" fill="${tripped ? '#dc2626' : '#16a34a'}" class="${tripped ? 'alarm-pulse' : ''}"/>
+        <text x="359" y="174" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" font-family="sans-serif">1-CH SAFETY RELAY: ${tripped ? 'OPEN (TRIPPED)' : 'CLOSED (ON)'}</text>
+        <text x="359" y="192" text-anchor="middle" fill="#f8fafc" font-size="9" font-family="monospace">Demand: ${totalW}W · Delivered: ${deliveredW}W</text>
+
+        <!-- ESP32 Microcontroller -->
+        <rect x="258" y="218" width="202" height="60" rx="9" fill="#0f172a"/>
+        <text x="359" y="242" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" font-family="monospace">ESP32 (ADC 34 / 35)</text>
+        <text x="359" y="262" text-anchor="middle" fill="#93c5fd" font-size="8.5" font-family="monospace">Wi-Fi → Phone · NEA Bill Calc</text>
+
+        <!-- Animated Wires: Loads -> Box -> Phone -->
+        <path d="M206,93 H242" stroke="${manitaAppliancesOn.bulb && !tripped ? '#eab308' : '#cbd5e1'}" stroke-width="3" fill="none"/>
+        <path d="M206,167 H242" stroke="${manitaAppliancesOn.fan && !tripped ? '#2563eb' : '#cbd5e1'}" stroke-width="3" fill="none"/>
+        <path d="M206,243 H242" stroke="${manitaAppliancesOn.heater ? (tripped ? '#dc2626' : '#ea580c') : '#cbd5e1'}" stroke-width="3" fill="none"/>
+        <path d="M476,248 H508" stroke="#2563eb" stroke-width="2.6" stroke-dasharray="5 4" fill="none"/>
+
+        <!-- RIGHT: OWNER MOBILE APP PHONE -->
+        <g transform="translate(508, 26)">
+          <rect x="0" y="0" width="152" height="268" rx="22" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+          <rect x="52" y="9" width="48" height="5" rx="2.5" fill="#334155"/>
+          <rect x="8" y="22" width="136" height="234" rx="14" fill="#ffffff"/>
+          <text x="76" y="42" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="800" font-family="sans-serif">NEA Energy App</text>
+
+          <!-- Live Bill Pill -->
+          <rect x="16" y="54" width="120" height="58" rx="10" fill="${anyAlert ? '#fef2f2' : '#ecfdf5'}" stroke="${anyAlert ? '#ef4444' : '#10b981'}" stroke-width="1.6" class="${anyAlert ? 'alarm-pulse' : ''}"/>
+          <text x="76" y="72" text-anchor="middle" fill="#475569" font-size="8" font-weight="700" font-family="sans-serif">EST. MONTHLY BILL</text>
+          <text x="76" y="96" text-anchor="middle" fill="${anyAlert ? '#b91c1c' : '#065f46'}" font-size="16" font-weight="900" font-family="sans-serif">${formatNPR(estBill)}</text>
+
+          <!-- Live Metrics -->
+          <rect x="16" y="122" width="120" height="72" rx="9" fill="#f8fafc" stroke="#e2e8f0"/>
+          <text x="24" y="140" fill="#0f172a" font-size="8.5" font-weight="700" font-family="monospace">Live: ${deliveredW} W (${amps}A)</text>
+          <text x="24" y="156" fill="#475569" font-size="8" font-family="monospace">Day: ${(dailyWh/1000).toFixed(2)}/${powerUsage.daily}kWh</text>
+          <text x="24" y="172" fill="#475569" font-size="8" font-family="monospace">Mo:  ${(monthlyWh/1000).toFixed(1)}/${powerUsage.monthly}kWh</text>
+          <text x="24" y="186" fill="${anyAlert ? '#dc2626' : '#059669'}" font-size="8" font-weight="800" font-family="sans-serif">${tripped ? 'OVERLOAD CUT!' : (dailyOver || monthlyOver ? 'LIMIT ALERT!' : 'Status: SAFE')}</text>
+
+          <!-- Quick Action on Phone -->
+          <g id="phoneLogHourBtn" style="cursor:pointer;">
+            <rect x="18" y="206" width="116" height="34" rx="9" fill="#2563eb"/>
+            <text x="76" y="227" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800" font-family="sans-serif">+ Log 1 Hr Usage</text>
+          </g>
+        </g>
+      </svg>
+
+      <!-- 5 CLEAN FEATURE BUTTONS + FOCUSED DETAIL PANEL -->
+      <div style="padding:10px 12px;border-top:1px solid var(--border);background:#fff;">
+        <div class="power-quick-tabs" id="powerQuickTabs">
+          <button type="button" class="power-tab-btn ${manitaTab === 'voltage' ? 'active' : ''}" data-mtab="voltage">1. Voltage Monitor</button>
+          <button type="button" class="power-tab-btn ${manitaTab === 'bill' ? 'active' : ''}" data-mtab="bill">2. Monthly Bill</button>
+          <button type="button" class="power-tab-btn ${manitaTab === 'limits' ? 'active' : ''}" data-mtab="limits">3. Set Limits</button>
+          <button type="button" class="power-tab-btn ${manitaTab === 'alerts' ? 'active' : ''}" data-mtab="alerts">4. Alerts &amp; Alarm</button>
+          <button type="button" class="power-tab-btn ${manitaTab === 'records' ? 'active' : ''}" data-mtab="records">5. Weekly &amp; Daily Records</button>
         </div>
-        <div class="power-card">
-          <h3>Appliance Readings</h3>
-          <div class="power-appliances">
-            ${powerAppliances.map(([name, watts], index) => `
-              <label><input type="checkbox" data-appliance="${index}">
-                <span>${name} <small>${watts} W rated</small></span>
-                <strong data-reading="${index}">0 W</strong>
-              </label>
-            `).join('')}
-          </div>
-          <p id="powerTestMode"></p>
-        </div>
-        </section>
-        </div>
+        <div id="manitaSubPanel"></div>
       </div>
     `;
-    const presets = [[40, 'Idle'], [450, 'Normal'], [2200, 'Overload']];
-    simControls.replaceChildren();
-    const liveControls = document.getElementById('powerLiveControls');
-    liveControls.innerHTML = `
-      <div class="sim-slider-wrap">
-        <label for="simPowerSlider">Test load</label>
-        <input id="simPowerSlider" type="range" min="0" max="${POWER_MAX_WATTS}" step="10" />
-        <output id="powerSliderValue" for="simPowerSlider"></output>
-      </div>
-      ${presets.map(([watts, label]) => `<button type="button" class="sim-btn${watts > POWER_LIMIT_WATTS ? ' danger' : ''}" data-watts="${watts}">${label} · ${watts} W</button>`).join('')}
-    `;
 
-    const panel = simStage.querySelector('.power-monitor');
-    const pages = panel.querySelector('.power-pages');
-    const screens = [...pages.children];
-    const quickTabs = [...panel.querySelectorAll('.power-tab-btn')];
-    const previous = document.getElementById('powerPrev');
-    const next = document.getElementById('powerNext');
-    const viewName = document.getElementById('powerViewName');
-    let screen = 0;
-
-    function showScreen() {
-      const nearest = Math.round(pages.scrollLeft / Math.max(1, pages.clientWidth)) || 0;
-      screen = Math.max(0, Math.min(screens.length - 1, nearest));
-      screens.forEach((page, index) => { page.inert = index !== screen; });
-      quickTabs.forEach((tab, index) => { tab.classList.toggle('active', index === screen); });
-      viewName.textContent = screens[screen].getAttribute('aria-label');
-      previous.disabled = screen === 0;
-      next.disabled = screen === screens.length - 1;
-    }
-
-    function goToScreen(targetIndex) {
-      const idx = Math.max(0, Math.min(screens.length - 1, targetIndex));
-      pages.scrollTo({
-        left: idx * pages.clientWidth,
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
-      });
-    }
-
-    function navigate(direction) {
-      goToScreen(screen + direction);
-    }
-
-    quickTabs.forEach(tab => {
-      tab.addEventListener('click', () => goToScreen(Number(tab.dataset.screen)));
-    });
-
-    pages.addEventListener('scroll', showScreen, { passive: true });
-    pages.addEventListener('keydown', event => {
-      if (event.target !== pages || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-      event.preventDefault();
-      navigate(event.key === 'ArrowLeft' ? -1 : 1);
-    });
-    previous.onclick = () => navigate(-1);
-    next.onclick = () => navigate(1);
-    showScreen();
-
-    // Wire Mobile Notification & Limit Alarm test buttons
-    const powerAlarmBadge = document.getElementById('powerAlarmBadge');
-    const testDailyBtn = document.getElementById('powerTestDailyAlert');
-    const testMonthlyBtn = document.getElementById('powerTestMonthlyAlert');
-    const silenceBtn = document.getElementById('powerSilenceAlert');
-    const alertBanner = document.getElementById('powerUsageAlert');
-
-    testDailyBtn.onclick = () => {
-      startBuzzerAlarm();
-      alertBanner.classList.add('is-alarm');
-      alertBanner.textContent = `MOBILE ALERT: Daily consumption limit (${powerUsage.daily} kWh) exceeded! Alarm sounding!`;
-      if (powerAlarmBadge) powerAlarmBadge.textContent = 'ALARM ON';
-    };
-    testMonthlyBtn.onclick = () => {
-      startBuzzerAlarm();
-      alertBanner.classList.add('is-alarm');
-      alertBanner.textContent = `MOBILE ALERT: Monthly consumption limit (${powerUsage.monthly} kWh) exceeded! Alarm sounding!`;
-      if (powerAlarmBadge) powerAlarmBadge.textContent = 'ALARM ON';
-    };
-    silenceBtn.onclick = () => {
-      stopBuzzerAlarm();
-      alertBanner.classList.remove('is-alarm');
-      if (powerAlarmBadge) powerAlarmBadge.textContent = 'Standby';
-      renderUsage(false);
-    };
-
-    const waveform = document.getElementById('powerWaveform');
-    const trace = waveform.getContext('2d');
-    if (trace) {
-      trace.strokeStyle = '#22404a';
-      trace.beginPath();
-      for (let x = 0; x <= waveform.width; x += 30) {
-        trace.moveTo(x, 0);
-        trace.lineTo(x, waveform.height);
+    // Wire clickable 3D Appliances!
+    document.getElementById('mAppBulb').onclick = () => { manitaAppliancesOn.bulb = !manitaAppliancesOn.bulb; renderPowerMonitor(); };
+    document.getElementById('mAppFan').onclick = () => { manitaAppliancesOn.fan = !manitaAppliancesOn.fan; renderPowerMonitor(); };
+    document.getElementById('mAppHeater').onclick = () => {
+      manitaAppliancesOn.heater = !manitaAppliancesOn.heater;
+      if (manitaAppliancesOn.heater && (bulbW + fanW + 1850) > POWER_LIMIT_WATTS) {
+        playTone(520, 220, 'square', 0.12);
       }
-      for (let y = 5; y < waveform.height; y += 20) {
-        trace.moveTo(0, y);
-        trace.lineTo(waveform.width, y);
-      }
-      trace.stroke();
-      trace.strokeStyle = '#69f1c8';
-      trace.lineWidth = 2.5;
-      trace.beginPath();
-      for (let x = 0; x <= waveform.width; x++) {
-        const y = waveform.height / 2 - 42 * Math.sin(x * Math.PI / 90);
-        if (x === 0) trace.moveTo(x, y);
-        else trace.lineTo(x, y);
-      }
-      trace.stroke();
-    }
-
-    const slider = document.getElementById('simPowerSlider');
-    const buttons = liveControls.querySelectorAll('[data-watts]');
-    const fill = document.getElementById('powerMeterFill');
-    const hoursInput = document.getElementById('powerHours');
-    const hoursValue = document.getElementById('powerHoursValue');
-    const energyCost = document.getElementById('powerEnergyCost');
-    const serviceCost = document.getElementById('powerServiceCost');
-    const costShare = document.getElementById('powerCostShare');
-    const forecastWatts = document.getElementById('powerForecastWatts');
-    const billNote = document.getElementById('powerBillNote');
-    const readings = Object.fromEntries(
-      ['powerDemand', 'powerLimitStatus', 'powerRelay', 'powerDelivered', 'powerCurrent',
-        'powerBill', 'powerEnergy', 'powerSliderValue'].map(id => [id, document.getElementById(id)])
-    );
-
-    const applianceInputs = [...panel.querySelectorAll('[data-appliance]')];
-    const limits = document.getElementById('powerLimits');
-    const logHour = document.getElementById('powerLogHour');
-    const alert = document.getElementById('powerUsageAlert');
-    const lcd = document.getElementById('powerLCD');
-    const history = document.getElementById('powerHistory');
-    const totals = document.getElementById('powerUsageTotals');
-    const saveStatus = document.getElementById('powerSaveStatus');
-    let dailyBreach = false;
-    let monthlyBreach = false;
-    let deliveredWatts = 0;
+      renderPowerMonitor();
+    };
 
     function saveUsage() {
-      try {
-        localStorage.setItem(powerStorageKey, JSON.stringify(powerUsage));
-        saveStatus.textContent = 'Saved in this browser.';
-      } catch {
-        saveStatus.textContent = 'Browser storage unavailable. Changes are saved for this session.';
-      }
+      try { localStorage.setItem(powerStorageKey, JSON.stringify(powerUsage)); } catch {}
     }
 
-    function renderUsage(sound = false) {
-      const now = new Date();
-      const today = powerDateKey(now);
-      const dailyWh = powerUsage.days[today] || 0;
-      const monthlyWh = Object.entries(powerUsage.days)
-        .filter(([day]) => day.startsWith(today.slice(0, 7)))
-        .reduce((total, [, wh]) => total + wh, 0);
-      const nextDailyBreach = dailyWh > powerUsage.daily * 1000;
-      const nextMonthlyBreach = monthlyWh > powerUsage.monthly * 1000;
-      const breached = [nextDailyBreach && 'Daily', nextMonthlyBreach && 'Monthly'].filter(Boolean);
-      totals.textContent = `Today: ${(dailyWh / 1000).toFixed(3)} / ${powerUsage.daily} kWh · Month: ${(monthlyWh / 1000).toFixed(3)} / ${powerUsage.monthly} kWh`;
-      alert.classList.toggle('power-breach', breached.length > 0);
-      alert.textContent = breached.length
-        ? `Simulated mobile alert · ${breached.join(' and ')} energy limit exceeded`
-        : 'Within both energy limits';
-      if (sound && ((!dailyBreach && nextDailyBreach) || (!monthlyBreach && nextMonthlyBreach))) {
-        playTone(980, 300, 'sine', 0.12);
-      }
-      dailyBreach = nextDailyBreach;
-      monthlyBreach = nextMonthlyBreach;
-
-      const week = Array.from({ length: 7 }, (_, i) => powerDateKey(new Date(now.getTime() - (6 - i) * 86400000)));
-      const peak = Math.max(1, ...week.map(day => powerUsage.days[day] || 0));
-      history.innerHTML = week.map(day => {
-        const wh = powerUsage.days[day] || 0;
-        return `<li><time datetime="${day}">${day.slice(5)}</time><span aria-hidden="true"><i style="width:${100 * wh / peak}%"></i></span><strong>${(wh / 1000).toFixed(3)} kWh</strong></li>`;
-      }).join('');
-    }
-
-    limits.onsubmit = event => {
-      event.preventDefault();
-      powerUsage.daily = limits.elements.daily.valueAsNumber;
-      powerUsage.monthly = limits.elements.monthly.valueAsNumber;
+    document.getElementById('phoneLogHourBtn').onclick = () => {
+      if (deliveredW <= 0) return;
+      powerUsage.days[today] = (powerUsage.days[today] || 0) + deliveredW;
       saveUsage();
-      renderUsage(true);
-    };
-    logHour.onclick = () => {
-      const today = powerDateKey(new Date());
-      powerUsage.days[today] = (powerUsage.days[today] || 0) + deliveredWatts;
-      saveUsage();
-      renderUsage(true);
+      const newDaily = powerUsage.days[today];
+      if (newDaily > powerUsage.daily * 1000) startBuzzerAlarm();
+      else playTone(1050, 80, 'sine', 0.08);
+      renderPowerMonitor();
     };
 
-    function updateForecast() {
-      const monthlyKwh = deliveredWatts / 1000 * powerHoursPerDay * 30;
-      const { energyCharge, serviceCharge } = estimateNEABill(monthlyKwh);
-      const total = energyCharge + serviceCharge;
-      readings.powerBill.textContent = formatNPR(Math.round(total));
-      readings.powerEnergy.textContent = `${monthlyKwh.toFixed(1)} kWh`;
-      forecastWatts.textContent = `${deliveredWatts} W`;
-      energyCost.textContent = formatNPR(Math.round(energyCharge));
-      serviceCost.textContent = formatNPR(serviceCharge);
-      costShare.style.width = `${100 * energyCharge / total}%`;
-      hoursValue.textContent = `${powerHoursPerDay} h/day`;
-      hoursInput.setAttribute('aria-valuetext', `${powerHoursPerDay} hours per day`);
-      billNote.textContent = simState.powerWatts > POWER_LIMIT_WATTS
-        ? 'The relay is open. The forecast includes the tariff’s minimum charge.'
-        : `Forecast at a steady ${deliveredWatts} W for ${powerHoursPerDay} hours a day over 30 days.`;
-      lcd.textContent = `${POWER_SUPPLY_VOLTS} V · ${readings.powerCurrent.textContent} · ${deliveredWatts} W
-${monthlyKwh.toFixed(1)} kWh/mo · ${readings.powerBill.textContent}`;
-    }
-
-    hoursInput.oninput = () => {
-      powerHoursPerDay = Number(hoursInput.value);
-      updateForecast();
-    };
-
-    function updatePower(watts) {
-      simState.powerWatts = watts;
-      const tripped = watts > POWER_LIMIT_WATTS;
-      const delivered = tripped ? 0 : watts;
-      deliveredWatts = delivered;
-      logHour.disabled = delivered === 0;
-
-      slider.value = watts;
-      slider.setAttribute('aria-valuetext', `${watts} watts`);
-      panel.classList.toggle('is-tripped', tripped);
-      fill.style.width = `${100 * watts / POWER_MAX_WATTS}%`;
-      readings.powerDemand.textContent = `${watts} W`;
-      readings.powerLimitStatus.textContent = `${POWER_LIMIT_WATTS.toLocaleString('en-US')} W cutoff · ${tripped ? 'Limit exceeded' : 'Within limit'}`;
-      readings.powerRelay.textContent = tripped ? 'Open · tripped' : 'Closed · on';
-      readings.powerDelivered.textContent = `${delivered} W`;
-      readings.powerCurrent.textContent = `${(delivered / POWER_SUPPLY_VOLTS).toFixed(2)} A`;
-      readings.powerSliderValue.textContent = `${watts} W`;
-      updateForecast();
-      document.getElementById('powerTestMode').textContent = activePowerAppliances
-        ? 'Appliance loads are included in the requested total.'
-        : 'The slider and presets apply a separate test load.';
-      applianceInputs.forEach((input, index) => {
-        input.checked = Boolean(activePowerAppliances?.[index]);
-        const applianceWatts = input.checked && !tripped ? powerAppliances[index][1] : 0;
-        panel.querySelector(`[data-reading="${index}"]`).textContent =
-          `${applianceWatts} W · ${(applianceWatts / POWER_SUPPLY_VOLTS).toFixed(2)} A`;
-      });
-      buttons.forEach(button => {
-        const selected = !activePowerAppliances && Number(button.dataset.watts) === watts;
-        button.classList.toggle('active', selected);
-        button.setAttribute('aria-pressed', String(selected));
-      });
-
-      simStatus.classList.toggle('alert', tripped);
-      simStatus.classList.toggle('ok', !tripped);
-      simStatus.textContent = tripped
-        ? 'Overload opens the relay, cuts power to devices, and triggers a simulated phone alert.'
-        : 'Swipe to change screens, or select an arrow.';
-    }
-
-    function setTestLoad(watts) {
-      activePowerAppliances = null;
-      updatePower(watts);
-    }
-    slider.oninput = () => setTestLoad(Number(slider.value));
-    buttons.forEach(button => {
-      button.onclick = () => setTestLoad(Number(button.dataset.watts));
-    });
-    applianceInputs.forEach(input => {
-      input.onchange = () => {
-        activePowerAppliances = applianceInputs.map(control => control.checked);
-        updatePower(powerAppliances.reduce((total, [, watts], index) =>
-          total + (activePowerAppliances[index] ? watts : 0), 0));
+    // Wire 5 feature buttons
+    document.querySelectorAll('[data-mtab]').forEach(btn => {
+      btn.onclick = () => {
+        manitaTab = btn.dataset.mtab;
+        renderPowerMonitor();
       };
     });
-    if (activePowerAppliances && simState.powerWatts !== powerAppliances.reduce((total, [, watts], index) =>
-      total + (activePowerAppliances[index] ? watts : 0), 0)) activePowerAppliances = null;
-    updatePower(simState.powerWatts);
-    renderUsage();
+
+    const sub = document.getElementById('manitaSubPanel');
+    if (manitaTab === 'voltage') {
+      sub.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:0.84rem;">
+          <div class="bp-section-card" style="padding:10px;"><span class="label-muted">ZMPT101B</span><strong style="font-size:1.1rem;">${POWER_SUPPLY_VOLTS} V AC</strong></div>
+          <div class="bp-section-card" style="padding:10px;"><span class="label-muted">ACS712 Current</span><strong style="font-size:1.1rem;">${amps} A</strong></div>
+          <div class="bp-section-card" style="padding:10px;"><span class="label-muted">Active Power</span><strong style="font-size:1.1rem;">${deliveredW} W</strong></div>
+        </div>
+      `;
+    } else if (manitaTab === 'bill') {
+      sub.innerHTML = `
+        <div class="bp-section-card" style="padding:12px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;">
+            <span class="label-muted">NEA Domestic 15A Estimate (30 days · ${monthlyKwh.toFixed(1)} kWh)</span>
+            <strong style="font-size:1.2rem;color:#047857;">${formatNPR(estBill)}</strong>
+          </div>
+          <div class="sim-slider-wrap">
+            <span>Daily use:</span>
+            <input id="mHoursSlider" type="range" min="1" max="24" step="1" value="${powerHoursPerDay}"/>
+            <strong>${powerHoursPerDay} h/day</strong>
+          </div>
+          <div style="font-size:0.78rem;color:var(--text-muted);">Energy charge: <strong>${formatNPR(Math.round(energyCharge))}</strong> · Minimum service charge: <strong>${formatNPR(serviceCharge)}</strong></div>
+        </div>
+      `;
+      document.getElementById('mHoursSlider').oninput = e => { powerHoursPerDay = Number(e.target.value); renderPowerMonitor(); };
+    } else if (manitaTab === 'limits') {
+      sub.innerHTML = `
+        <form id="mLimitsForm" class="power-limits" style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;">
+          <label class="field-label"><span>Daily Limit (kWh)</span><input name="daily" type="number" min="0.1" step="0.1" value="${powerUsage.daily}" required/></label>
+          <label class="field-label"><span>Monthly Limit (kWh)</span><input name="monthly" type="number" min="1" step="1" value="${powerUsage.monthly}" required/></label>
+          <button type="submit" class="primary-btn">Save</button>
+        </form>
+      `;
+      document.getElementById('mLimitsForm').onsubmit = e => {
+        e.preventDefault();
+        powerUsage.daily = Number(e.target.daily.value) || 2;
+        powerUsage.monthly = Number(e.target.monthly.value) || 60;
+        saveUsage();
+        showSavedToast('Owner limits saved!');
+        renderPowerMonitor();
+      };
+    } else if (manitaTab === 'alerts') {
+      sub.innerHTML = `
+        <div class="power-alert-banner ${anyAlert ? 'is-alarm' : ''}" id="mAlertBox" style="margin-bottom:8px;">
+          ${tripped ? 'OVERLOAD ALARM: Demand exceeded 1,800 W! Relay tripped & mobile alert sent.' : (dailyOver || monthlyOver ? 'LIMIT BREACHED: Mobile notification & alarm triggered!' : 'All limits normal — tap below to test mobile alert & alarm.')}
+        </div>
+        <div class="power-alert-actions">
+          <button type="button" class="sim-btn danger" id="mTestDaily">Test Daily Limit Alarm</button>
+          <button type="button" class="sim-btn danger" id="mTestMonthly">Test Monthly Limit Alarm</button>
+          <button type="button" class="sim-btn" id="mSilence">Silence Alarm</button>
+        </div>
+      `;
+      document.getElementById('mTestDaily').onclick = () => {
+        startBuzzerAlarm();
+        const box = document.getElementById('mAlertBox');
+        box.classList.add('is-alarm');
+        box.textContent = `MOBILE ALERT: Daily limit (${powerUsage.daily} kWh) exceeded — Buzzer Alarm ON!`;
+      };
+      document.getElementById('mTestMonthly').onclick = () => {
+        startBuzzerAlarm();
+        const box = document.getElementById('mAlertBox');
+        box.classList.add('is-alarm');
+        box.textContent = `MOBILE ALERT: Monthly limit (${powerUsage.monthly} kWh) exceeded — Buzzer Alarm ON!`;
+      };
+      document.getElementById('mSilence').onclick = () => {
+        stopBuzzerAlarm();
+        renderPowerMonitor();
+      };
+    } else if (manitaTab === 'records') {
+      const week = Array.from({ length: 7 }, (_, i) => powerDateKey(new Date(now.getTime() - (6 - i) * 86400000)));
+      const peak = Math.max(500, ...week.map(d => powerUsage.days[d] || 0));
+      sub.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:0.82rem;">
+          <span>Today: <strong>${(dailyWh/1000).toFixed(3)} kWh</strong> · Month: <strong>${(monthlyWh/1000).toFixed(3)} kWh</strong></span>
+          <button type="button" class="sim-btn active" id="mLogBtn">+ Log 1 Hr (${deliveredW}W)</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:5px;font-size:0.78rem;font-family:monospace;">
+          ${week.map(day => {
+            const wh = powerUsage.days[day] || 0;
+            const pct = Math.round((wh / peak) * 100);
+            return `<div style="display:grid;grid-template-columns:56px 1fr 76px;align-items:center;gap:8px;">
+              <span>${day.slice(5)}</span>
+              <div style="height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:#2563eb;"></div></div>
+              <strong style="text-align:right;">${(wh/1000).toFixed(2)} kWh</strong>
+            </div>`;
+          }).join('')}
+        </div>
+      `;
+      document.getElementById('mLogBtn').onclick = () => {
+        if (deliveredW <= 0) return;
+        powerUsage.days[today] = (powerUsage.days[today] || 0) + deliveredW;
+        saveUsage();
+        renderPowerMonitor();
+      };
+    }
+
+    simControls.replaceChildren();
+    simStatus.className = 'sim-status';
+    if (tripped) {
+      simStatus.classList.add('alert');
+      simStatus.textContent = `OVERLOAD (${totalW}W > 1800W) · 1-CH Relay TRIPPED OPEN · Mobile Alert Sent!`;
+    } else {
+      simStatus.classList.add('ok');
+      simStatus.textContent = `Tap Light/Fan/Heater on left · Live: ${deliveredW}W (${amps}A) · Est. NEA Bill: ${formatNPR(estBill)}/mo`;
+    }
   }
 
   function renderSimulation() {
