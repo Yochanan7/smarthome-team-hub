@@ -456,6 +456,9 @@
       activeBlueprintId = myUserId && BLUEPRINTS[myUserId] ? myUserId : 'john';
     }
     const bp = BLUEPRINTS[activeBlueprintId];
+    const member = appState.members.find(m => m.id === activeBlueprintId);
+    const items = member ? member.items : [];
+    const equipSubtotal = items.reduce((sum, i) => sum + (Number(i.price) || 0), 0);
 
     bpMemberTabs.innerHTML = appState.members.map(m => `
       <button class="bp-tab ${m.id === activeBlueprintId ? 'active' : ''}" data-bp-id="${m.id}">
@@ -491,6 +494,28 @@
       </div>
 
       <div class="bp-section-card">
+        <div class="bp-section-title">Equipment Needed &amp; Estimated Cost (NPR)</div>
+        ${items.map(item => `
+          <div class="bp-equip-row">
+            <div class="bp-equip-left">
+              <button type="button" class="item-thumb-btn bp-equip-thumb" data-item-id="${item.id}" title="Tap to view photo">
+                <img src="${getItemImageUrl(item)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.onerror=null;this.src='/images/default.svg';" />
+              </button>
+              <div style="min-width:0;">
+                <div class="row-title">${escapeHtml(item.name)}</div>
+                ${item.note ? `<div class="row-note">${escapeHtml(item.note)}</div>` : ''}
+              </div>
+            </div>
+            <div class="bp-equip-price">${formatNPR(item.price)}</div>
+          </div>
+        `).join('')}
+        <div class="bp-equip-total">
+          <span>Subsystem Equipment Total (${items.length} items)</span>
+          <span>${formatNPR(equipSubtotal)}</span>
+        </div>
+      </div>
+
+      <div class="bp-section-card">
         <div class="bp-section-title">ESP32 Pinout Connections</div>
         ${bp.pins.map(([comp, pin]) => `
           <div class="bp-pin-row">
@@ -512,6 +537,19 @@
         </ol>
       </div>
     `;
+
+    bpContent.querySelectorAll('.bp-equip-thumb').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = items.find(i => i.id === btn.dataset.itemId);
+        if (!item) return;
+        photoModalTitle.textContent = item.name;
+        photoModalImg.src = getItemImageUrl(item);
+        photoModalImg.onerror = () => { photoModalImg.src = '/images/default.svg'; };
+        photoModalNote.textContent = item.note || bp.title;
+        photoModalPrice.textContent = formatNPR(item.price);
+        photoModal.classList.remove('hidden');
+      });
+    });
 
     const copyBtn = document.getElementById('copyBlueprintBtn');
     copyBtn.addEventListener('click', async () => {
