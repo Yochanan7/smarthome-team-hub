@@ -1,0 +1,408 @@
+{
+  "projectTitle": "Smart Home IoT",
+  "projectSubtitle": "CS5053NP • Itahari International College",
+  "members": [
+    {
+      "id": "john",
+      "name": "John Limbu",
+      "shortName": "John",
+      "initials": "JL",
+      "color": "#2563eb",
+      "subsystem": "Smart Lighting System",
+      "contribution": "Development of automated lighting using presence detection and remote control.",
+      "tasks": [
+        {
+          "id": "j-t1",
+          "title": "Presence detection (PIR sensor setup)",
+          "done": false
+        },
+        {
+          "id": "j-t2",
+          "title": "Automatic lighting & fan relay control",
+          "done": false
+        },
+        {
+          "id": "j-t3",
+          "title": "Remote control via mobile/web dashboard",
+          "done": false
+        },
+        {
+          "id": "j-t4",
+          "title": "System testing & calibration",
+          "done": false
+        }
+      ],
+      "items": [
+        {
+          "id": "j-i1",
+          "name": "ESP32 DevKit V1 Microcontroller",
+          "price": 850,
+          "bought": false,
+          "note": "Core board"
+        },
+        {
+          "id": "j-i2",
+          "name": "PIR Motion Sensor (HC-SR501)",
+          "price": 250,
+          "bought": false,
+          "note": "Presence detection"
+        },
+        {
+          "id": "j-i3",
+          "name": "4-Channel 5V Relay Module",
+          "price": 420,
+          "bought": false,
+          "note": "Light & fan switching"
+        },
+        {
+          "id": "j-i4",
+          "name": "LED Bulb + Mini 5V Fan (Prototype)",
+          "price": 350,
+          "bought": false,
+          "note": "Demo load"
+        },
+        {
+          "id": "j-i5",
+          "name": "Breadboard + Jumper Wires Set",
+          "price": 450,
+          "bought": false,
+          "note": "M-M & M-F wires"
+        }
+      ]
+    },
+    {
+      "id": "kristina",
+      "name": "Kristina Baskota",
+      "shortName": "Kristina",
+      "initials": "KB",
+      "color": "#9333ea",
+      "subsystem": "Smart Door System",
+      "contribution": "Development of PIN-based authentication, facial recognition, and RFID access.",
+      "tasks": [
+        {
+          "id": "k-t1",
+          "title": "PIN authentication (4x4 keypad)",
+          "done": false
+        },
+        {
+          "id": "k-t2",
+          "title": "Facial recognition (ESP32-CAM)",
+          "done": false
+        },
+        {
+          "id": "k-t3",
+          "title": "RFID card access & 3-fail alert",
+          "done": false
+        },
+        {
+          "id": "k-t4",
+          "title": "Door lock testing",
+          "done": false
+        }
+      ],
+      "items": [
+        {
+          "id": "k-i1",
+          "name": "4x4 Matrix Keypad",
+          "price": 200,
+          "bought": false,
+          "note": "PIN entry"
+        },
+        {
+          "id": "k-i2",
+          "name": "RFID Reader (MFRC522) + Cards",
+          "price": 320,
+          "bought": false,
+          "note": "Card + key fob"
+        },
+        {
+          "id": "k-i3",
+          "name": "ESP32-CAM (OV2640 Camera)",
+          "price": 1550,
+          "bought": false,
+          "note": "Facial recognition"
+        },
+        {
+          "id": "k-i4",
+          "name": "Servo Motor (SG90 Door Lock)",
+          "price": 280,
+          "bought": false,
+          "note": "Lock actuator"
+        },
+        {
+          "id": "k-i5",
+          "name": "16x2 LCD Display with I2C",
+          "price": 450,
+          "bought": false,
+          "note": "Status & PIN display"
+        }
+      ]
+    },
+    {
+      "id": "babin",
+      "name": "Babin Maden",
+      "shortName": "Babin",
+      "initials": "BM",
+      "color": "#0891b2",
+      "subsystem": "Automated Gate System",
+      "contribution": "Development of automatic vehicle detection and gate opening and closing mechanisms.",
+      "tasks": [
+        {
+          "id": "b-t1",
+          "title": "Vehicle detection sensor setup",
+          "done": false
+        },
+        {
+          "id": "b-t2",
+          "title": "Automated gate opening logic",
+          "done": false
+        },
+        {
+          "id": "b-t3",
+          "title": "Automated gate closing & safety delay",
+          "done": false
+        },
+        {
+          "id": "b-t4",
+          "title": "Gate mechanism testing",
+          "done": false
+        }
+      ],
+      "items": [
+        {
+          "id": "b-i1",
+          "name": "Ultrasonic Sensor (HC-SR04)",
+          "price": 220,
+          "bought": false,
+          "note": "Vehicle detection"
+        },
+        {
+          "id": "b-i2",
+          "name": "IR Obstacle Sensor Module",
+          "price": 150,
+          "bought": false,
+          "note": "Backup / exit sensor"
+        },
+        {
+          "id": "b-i3",
+          "name": "Gate Servo Motor (MG995)",
+          "price": 550,
+          "bought": false,
+          "note": "High torque gate motor"
+        },
+        {
+          "id": "b-i4",
+          "name": "5V 2A Power Supply Adapter",
+          "price": 350,
+          "bought": true,
+          "note": "Stable motor power"
+        }
+      ]
+    },
+    {
+      "id": "manita",
+      "name": "Manita Dhakal",
+      "shortName": "Manita",
+      "initials": "MD",
+      "color": "#059669",
+      "subsystem": "Electricity Monitoring System",
+      "contribution": "Development of electricity consumption monitoring, usage notifications, and bill estimation.",
+      "tasks": [
+        {
+          "id": "m-t1",
+          "title": "Voltage & current usage measurement",
+          "done": false
+        },
+        {
+          "id": "m-t2",
+          "title": "Daily/monthly threshold usage alerts",
+          "done": false
+        },
+        {
+          "id": "m-t3",
+          "title": "NEA tariff bill estimation logic",
+          "done": false
+        },
+        {
+          "id": "m-t4",
+          "title": "Accuracy testing & dashboard charts",
+          "done": false
+        }
+      ],
+      "items": [
+        {
+          "id": "m-i1",
+          "name": "AC Voltage Sensor (ZMPT101B)",
+          "price": 450,
+          "bought": false,
+          "note": "Voltage measurement"
+        },
+        {
+          "id": "m-i2",
+          "name": "Current Sensor (ACS712 20A)",
+          "price": 400,
+          "bought": false,
+          "note": "Current measurement"
+        },
+        {
+          "id": "m-i3",
+          "name": "1-Channel 5V Relay Module",
+          "price": 150,
+          "bought": false,
+          "note": "Overload cutoff"
+        },
+        {
+          "id": "m-i4",
+          "name": "Terminal Blocks & AC Wires",
+          "price": 180,
+          "bought": false,
+          "note": "Safe wiring"
+        }
+      ]
+    },
+    {
+      "id": "yujal",
+      "name": "Yujal Poudel",
+      "shortName": "Yujal",
+      "initials": "YP",
+      "color": "#dc2626",
+      "subsystem": "Fire Detection System",
+      "contribution": "Development of smoke detection and automatic fire alarm mechanisms.",
+      "tasks": [
+        {
+          "id": "y-t1",
+          "title": "MQ-2 smoke & gas detection setup",
+          "done": false
+        },
+        {
+          "id": "y-t2",
+          "title": "Local buzzer/LED & phone alarm activation",
+          "done": false
+        },
+        {
+          "id": "y-t3",
+          "title": "Sensor threshold calibration",
+          "done": false
+        },
+        {
+          "id": "y-t4",
+          "title": "Emergency door/light integration testing",
+          "done": false
+        }
+      ],
+      "items": [
+        {
+          "id": "y-i1",
+          "name": "MQ-2 Smoke & Gas Sensor",
+          "price": 350,
+          "bought": false,
+          "note": "Fire & LPG detection"
+        },
+        {
+          "id": "y-i2",
+          "name": "Active 5V Buzzer Module",
+          "price": 120,
+          "bought": false,
+          "note": "Audible fire alarm"
+        },
+        {
+          "id": "y-i3",
+          "name": "Warning LEDs + Resistors Pack",
+          "price": 150,
+          "bought": false,
+          "note": "Red/Green alerts"
+        },
+        {
+          "id": "y-i4",
+          "name": "9V Battery + Connector Clip",
+          "price": 150,
+          "bought": false,
+          "note": "Backup alarm power"
+        }
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "id": "msg-welcome",
+      "senderId": "john",
+      "senderName": "John Limbu",
+      "text": "Welcome team! Check your Tasks and Things to Buy list (prices in Rs.) and update here when we buy components.",
+      "timestamp": 1798442125859
+    }
+  ],
+  "deadlines": [
+    {
+      "id": "dl-proposal",
+      "title": "Initial Proposal Report (Week 5)",
+      "weight": "10%",
+      "dueDate": "2026-12-02",
+      "done": true
+    },
+    {
+      "id": "dl-buy",
+      "title": "Buy Equipment & Tutor Approval",
+      "weight": "Prep",
+      "dueDate": "2027-01-04",
+      "done": false
+    },
+    {
+      "id": "dl-demo",
+      "title": "Application Implementation (Demo)",
+      "weight": "40%",
+      "dueDate": "2027-01-25",
+      "done": false
+    },
+    {
+      "id": "dl-report",
+      "title": "System Development Report",
+      "weight": "40%",
+      "dueDate": "2027-02-01",
+      "done": false
+    },
+    {
+      "id": "dl-pres",
+      "title": "Final Project Presentation",
+      "weight": "10%",
+      "dueDate": "2027-02-05",
+      "done": false
+    }
+  ],
+  "reportChecklist": [
+    {
+      "id": "rc-1",
+      "title": "Cover page",
+      "done": false
+    },
+    {
+      "id": "rc-2",
+      "title": "Table of contents",
+      "done": false
+    },
+    {
+      "id": "rc-3",
+      "title": "List of figures and tables",
+      "done": false
+    },
+    {
+      "id": "rc-4",
+      "title": "Proper labelling of figures and tables",
+      "done": false
+    },
+    {
+      "id": "rc-5",
+      "title": "Footer on pages",
+      "done": false
+    },
+    {
+      "id": "rc-6",
+      "title": "Proper referencing & in-text citations",
+      "done": false
+    },
+    {
+      "id": "rc-7",
+      "title": "List of references (bibliography) at end",
+      "done": false
+    }
+  ]
+}

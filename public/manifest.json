@@ -1,0 +1,17 @@
+{
+  "name": "Smart Home Team Hub",
+  "short_name": "SmartHome",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "description": "5-member Smart Home IoT tracker, Nepali equipment shopping list, and live team chat."
+}

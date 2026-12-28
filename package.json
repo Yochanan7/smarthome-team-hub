@@ -1,0 +1,12 @@
+{
+  "name": "smarthome-team-hub",
+  "version": "1.0.0",
+  "description": "Smart Home IoT Team Hub — 5-member task tracker, Nepali equipment shopping list (NPR), and real-time group chat.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
