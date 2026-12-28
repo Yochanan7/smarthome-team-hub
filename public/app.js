@@ -94,6 +94,7 @@
     rfidCardX: 446,
     rfidCardY: 246,
     gateCarIn: false,
+    carProgress: 0.08, // 0.0 (far outside) -> 0.5 (under gate) -> 1.0 (parked inside)
     powerWatts: 420,
     fireActive: false
   };
@@ -658,44 +659,214 @@
     }
 
     if (mode === 'babin') {
-      const open = simState.gateCarIn;
+      // Map carProgress (0..1) along the 3D angled driveway from (96, 238) to (545, 198)
+      function carCoords(t) {
+        const clamped = Math.max(0, Math.min(1, t));
+        return {
+          x: Math.round(96 + clamped * 449),
+          y: Math.round(238 - clamped * 40)
+        };
+      }
+
+      function computeGateTelemetry(t) {
+        // Gate sits around t = 0.50; ultrasonic detects from t = 0.30..0.52; IR safety covers t = 0.45..0.68
+        let distCm;
+        if (t < 0.48) {
+          distCm = Math.max(5, Math.round((0.48 - t) * 210));
+        } else {
+          distCm = Math.max(5, Math.round((t - 0.48) * 210));
+        }
+        const ultrasonicHit = t >= 0.32 && t <= 0.54;
+        const irHit = t >= 0.46 && t <= 0.68;
+        const isOpen = ultrasonicHit || irHit;
+        return { distCm, ultrasonicHit, irHit, isOpen };
+      }
+
+      const pos = carCoords(simState.carProgress);
+      const tel = computeGateTelemetry(simState.carProgress);
+      simState.gateCarIn = tel.isOpen;
+
       simStage.innerHTML = `
-        <svg viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg">
+        <svg id="babinSimSvg" viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg" style="touch-action:none;user-select:none;-webkit-user-select:none;">
+          <defs>
+            <linearGradient id="roadGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#334155"/>
+              <stop offset="100%" stop-color="#475569"/>
+            </linearGradient>
+            <linearGradient id="grassGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#dcfce7"/>
+              <stop offset="100%" stop-color="#bbf7d0"/>
+            </linearGradient>
+          </defs>
           <rect width="680" height="320" fill="#f8fafc"/>
-          <polygon points="60,248 340,165 620,248 340,312" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
-          <line x1="150" y1="252" x2="530" y2="220" stroke="#ffffff" stroke-width="3" stroke-dasharray="12 8"/>
-          <!-- Car -->
-          <g class="car-move" style="transform:translate(${open ? '210px, -24px' : '0px, 0px'})">
-            <g transform="translate(120, 198)">
-              <rect x="0" y="18" width="96" height="30" rx="8" fill="#2563eb" stroke="#1e40af" stroke-width="1.6"/>
-              <path d="M18,18 L30,4 L68,4 L80,18 Z" fill="#93c5fd" stroke="#1e40af" stroke-width="1.5"/>
-              <circle cx="22" cy="48" r="9" fill="#111827"/><circle cx="74" cy="48" r="9" fill="#111827"/>
-            </g>
+
+          <!-- 3D Ground Base Slab (Grass + Thickness Edge) -->
+          <polygon points="36,246 340,148 644,232 340,308" fill="url(#grassGrad)" stroke="#86efac" stroke-width="1.4"/>
+          <polygon points="36,246 340,308 340,318 36,256" fill="#94a3b8"/>
+          <polygon points="340,308 644,232 644,242 340,318" fill="#64748b"/>
+
+          <!-- 3D Asphalt Driveway Road -->
+          <polygon points="48,244 590,194 632,226 116,282" fill="url(#roadGrad)" stroke="#1e293b" stroke-width="1.5"/>
+          <line x1="88" y1="260" x2="600" y2="210" stroke="#f8fafc" stroke-width="2.5" stroke-dasharray="14 10" opacity="0.8"/>
+          <text x="112" y="294" fill="#475569" font-size="9.5" font-weight="800" font-family="sans-serif">OUTSIDE ROAD</text>
+          <text x="530" y="268" fill="#166534" font-size="9.5" font-weight="800" font-family="sans-serif">INSIDE COMPOUND</text>
+
+          <!-- 3D Compound Back Pillar (Far Side of Gate) -->
+          <g>
+            <polygon points="326,184 352,178 352,118 326,124" fill="#cbd5e1" stroke="#64748b" stroke-width="1.2"/>
+            <polygon points="352,178 366,184 366,124 352,118" fill="#94a3b8" stroke="#64748b" stroke-width="1.2"/>
+            <polygon points="326,124 352,118 366,124 340,130" fill="#f1f5f9" stroke="#64748b" stroke-width="1.2"/>
           </g>
-          <!-- Gate Pillar + HC-SR04 -->
-          <rect x="330" y="144" width="38" height="96" rx="6" fill="#1f2937"/>
-          <rect x="304" y="180" width="26" height="16" rx="3" fill="${open ? '#22c55e' : '#1d4ed8'}"/>
-          <circle cx="311" cy="188" r="3.5" fill="#fff"/><circle cx="323" cy="188" r="3.5" fill="#fff"/>
-          <!-- Boom Arm -->
-          <g class="gate-arm" style="transform:rotate(${open ? '-72deg' : '0deg'})">
-            <line x1="354" y1="164" x2="490" y2="164" stroke="#ef4444" stroke-width="10" stroke-linecap="round"/>
-            <line x1="354" y1="164" x2="490" y2="164" stroke="#ffffff" stroke-width="10" stroke-dasharray="12 12" stroke-linecap="round"/>
+
+          <!-- Ultrasonic Detection Waves -->
+          <g id="gateSonicWaves" opacity="${tel.ultrasonicHit ? '1' : '0.2'}">
+            <path d="M294,196 Q282,188 294,180 M282,202 Q266,190 282,176" fill="none" stroke="${tel.ultrasonicHit ? '#16a34a' : '#3b82f6'}" stroke-width="2.2" stroke-linecap="round"/>
           </g>
-          <circle cx="354" cy="164" r="8" fill="#f59e0b" stroke="#111827" stroke-width="2"/>
-          <!-- Status badge -->
-          <rect x="498" y="42" width="154" height="62" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
-          <text x="575" y="66" text-anchor="middle" fill="#64748b" font-size="9" font-weight="700" font-family="sans-serif">HC-SR04 DISTANCE</text>
-          <text x="575" y="90" text-anchor="middle" fill="${open ? '#059669' : '#111827'}" font-size="16" font-weight="800" font-family="monospace">${open ? '11 cm' : '85 cm'}</text>
+
+          <!-- IR Exit Safety Beam across Road -->
+          <line id="gateIrBeam" x1="398" y1="192" x2="424" y2="242" stroke="${tel.irHit ? '#ef4444' : '#22c55e'}" stroke-width="2" stroke-dasharray="4 3" opacity="0.8"/>
+
+          <!-- 3D MG995 Gate Control Pillar (Near Side) -->
+          <g>
+            <!-- Front Face -->
+            <polygon points="318,228 348,222 348,132 318,138" fill="#1e293b" stroke="#0f172a" stroke-width="1.5"/>
+            <!-- Right Shaded Side -->
+            <polygon points="348,222 366,228 366,138 348,132" fill="#0f172a"/>
+            <!-- Top Cap -->
+            <polygon points="318,138 348,132 366,138 336,144" fill="#334155"/>
+            <!-- Status Beacon on Top -->
+            <circle id="gateBeacon" cx="342" cy="128" r="8" fill="${tel.isOpen ? '#22c55e' : '#ef4444'}" stroke="#ffffff" stroke-width="2"/>
+            <!-- HC-SR04 Mounted on Pillar -->
+            <rect x="304" y="176" width="22" height="14" rx="3" fill="#2563eb" stroke="#1e40af"/>
+            <circle cx="310" cy="183" r="3" fill="#e2e8f0"/><circle cx="320" cy="183" r="3" fill="#e2e8f0"/>
+          </g>
+
+          <!-- 3D Swinging Boom Barrier Arm -->
+          <g id="gateBoomArm" class="gate-arm" style="transform-origin:342px 158px;transform:rotate(${tel.isOpen ? '-76deg' : '0deg'});">
+            <line x1="342" y1="158" x2="478" y2="158" stroke="#dc2626" stroke-width="10" stroke-linecap="round"/>
+            <line x1="342" y1="158" x2="478" y2="158" stroke="#ffffff" stroke-width="10" stroke-dasharray="14 14" stroke-linecap="round"/>
+          </g>
+          <circle cx="342" cy="158" r="8" fill="#f59e0b" stroke="#0f172a" stroke-width="2"/>
+
+          <!-- 3D ISOMETRIC DRAGGABLE VEHICLE -->
+          <g id="dragCar" transform="translate(${pos.x}, ${pos.y})" style="cursor:grab;">
+            <!-- Large touch hit zone -->
+            <rect x="-66" y="-44" width="132" height="76" fill="transparent"/>
+            <!-- Road Ground Shadow -->
+            <ellipse cx="0" cy="18" rx="52" ry="13" fill="#0f172a" opacity="0.32"/>
+            <!-- 3D Car Side Body -->
+            <polygon points="-48,8 46,-2 54,10 -40,20" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="1.4"/>
+            <!-- 3D Car Hood & Roof -->
+            <polygon points="-48,8 -30,-8 36,-14 46,-2" fill="#3b82f6" stroke="#1e40af" stroke-width="1.4"/>
+            <!-- 3D Cabin & Windshield -->
+            <polygon points="-24,-6 -12,-24 22,-27 32,-12" fill="#93c5fd" stroke="#1e40af" stroke-width="1.4"/>
+            <polygon points="-12,-24 22,-27 16,-14 -16,-11" fill="#dbeafe" opacity="0.85"/>
+            <!-- Headlights (Glow bright yellow) -->
+            <circle cx="48" cy="4" r="4.5" fill="#fef08a" stroke="#ca8a04" stroke-width="1"/>
+            <!-- Taillight -->
+            <circle cx="-44" cy="12" r="3.5" fill="#ef4444"/>
+            <!-- 3D Wheels -->
+            <ellipse cx="-24" cy="18" rx="10" ry="9" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+            <circle cx="-24" cy="18" r="3.5" fill="#cbd5e1"/>
+            <ellipse cx="26" cy="13" rx="10" ry="9" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+            <circle cx="26" cy="13" r="3.5" fill="#cbd5e1"/>
+            <!-- Drag Badge -->
+            <rect x="-34" y="-50" width="68" height="17" rx="8.5" fill="#0f172a"/>
+            <text x="0" y="-38" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="700" font-family="sans-serif">Drag Car →</text>
+          </g>
+
+          <!-- Live Telemetry Card (Top Right) -->
+          <rect x="498" y="20" width="160" height="78" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+          <text x="578" y="40" text-anchor="middle" fill="#64748b" font-size="8.5" font-weight="800" font-family="sans-serif">HC-SR04 ULTRASONIC</text>
+          <text id="gateDistText" x="578" y="64" text-anchor="middle" fill="${tel.isOpen ? '#059669' : '#0f172a'}" font-size="18" font-weight="800" font-family="monospace">${tel.distCm} cm</text>
+          <text id="gateStateSub" x="578" y="84" text-anchor="middle" fill="${tel.isOpen ? '#059669' : '#64748b'}" font-size="9" font-weight="700" font-family="monospace">MG995: ${tel.isOpen ? '90° OPEN' : '0° CLOSED'}</text>
         </svg>
       `;
+
+      // Smooth 60fps Continuous Car Dragging along the 3D Driveway!
+      const bSvg = document.getElementById('babinSimSvg');
+      const carEl = document.getElementById('dragCar');
+      const boomEl = document.getElementById('gateBoomArm');
+      const beaconEl = document.getElementById('gateBeacon');
+      const wavesEl = document.getElementById('gateSonicWaves');
+      const irEl = document.getElementById('gateIrBeam');
+      const distText = document.getElementById('gateDistText');
+      const stateSub = document.getElementById('gateStateSub');
+      let draggingCar = false;
+      let prevOpen = tel.isOpen;
+
+      function updateCarLive(t) {
+        simState.carProgress = Math.max(0, Math.min(1, t));
+        const p = carCoords(simState.carProgress);
+        const info = computeGateTelemetry(simState.carProgress);
+        simState.gateCarIn = info.isOpen;
+
+        carEl.setAttribute('transform', `translate(${p.x}, ${p.y})`);
+        boomEl.style.transform = `rotate(${info.isOpen ? '-76deg' : '0deg'})`;
+        beaconEl.setAttribute('fill', info.isOpen ? '#22c55e' : '#ef4444');
+        wavesEl.setAttribute('opacity', info.ultrasonicHit ? '1' : '0.2');
+        irEl.setAttribute('stroke', info.irHit ? '#ef4444' : '#22c55e');
+        distText.textContent = `${info.distCm} cm`;
+        distText.setAttribute('fill', info.isOpen ? '#059669' : '#0f172a');
+        stateSub.textContent = `MG995: ${info.isOpen ? '90° OPEN' : '0° CLOSED'}`;
+        stateSub.setAttribute('fill', info.isOpen ? '#059669' : '#64748b');
+
+        if (info.isOpen && !prevOpen) {
+          playTone(980, 90, 'sine', 0.08);
+        }
+        prevOpen = info.isOpen;
+
+        simStatus.classList.toggle('ok', info.isOpen);
+        simStatus.textContent = info.isOpen
+          ? `Vehicle Detected (${info.distCm} cm) · MG995 Gate: 90° OPEN · IR Safety: ${info.irHit ? 'CAR PASSING' : 'CLEAR'}`
+          : (simState.carProgress > 0.68 ? 'Vehicle Parked Inside · Gate Auto-Closed (0°)!' : `Driveway Clear (${info.distCm} cm) · Drag the 3D car toward the gate!`);
+      }
+
+      carEl.addEventListener('pointerdown', e => {
+        draggingCar = true;
+        carEl.style.cursor = 'grabbing';
+        try { bSvg.setPointerCapture(e.pointerId); } catch {}
+        e.preventDefault();
+      });
+
+      bSvg.addEventListener('pointermove', e => {
+        if (!draggingCar) return;
+        const rect = bSvg.getBoundingClientRect();
+        const svgX = ((e.clientX - rect.left) / rect.width) * 680;
+        const t = (svgX - 96) / 449;
+        updateCarLive(t);
+      });
+
+      const stopCarDrag = () => {
+        if (!draggingCar) return;
+        draggingCar = false;
+        carEl.style.cursor = 'grab';
+      };
+      bSvg.addEventListener('pointerup', stopCarDrag);
+      bSvg.addEventListener('pointercancel', stopCarDrag);
+
       simControls.innerHTML = `
-        <button type="button" class="sim-btn success ${open ? 'active' : ''}" id="simGateBtn">${open ? 'Car Passed → Close Gate' : 'Drive Car to Gate (<15cm)'}</button>
+        <button type="button" class="sim-btn success" id="simGateDriveBtn">Auto-Drive Through Gate</button>
+        <button type="button" class="sim-btn" id="simGateResetBtn">Reset Car Outside</button>
       `;
-      document.getElementById('simGateBtn').onclick = () => { simState.gateCarIn = !simState.gateCarIn; renderSimulation(); };
-      simStatus.classList.toggle('ok', open);
-      simStatus.textContent = open
-        ? 'Vehicle Detected (11 cm) · MG995 Servo: 90° OPEN · IR Safety Active'
-        : 'Driveway Clear (85 cm) · MG995 Gate: 0° CLOSED';
+      document.getElementById('simGateDriveBtn').onclick = () => {
+        // Smooth animated drive-through demo
+        let step = 0;
+        const startT = simState.carProgress > 0.7 ? 0.08 : simState.carProgress;
+        const anim = setInterval(() => {
+          step++;
+          const nextT = startT + (0.88 - startT) * (step / 28);
+          updateCarLive(nextT);
+          if (step >= 28) clearInterval(anim);
+        }, 35);
+      };
+      document.getElementById('simGateResetBtn').onclick = () => {
+        updateCarLive(0.08);
+      };
+      simStatus.classList.toggle('ok', tel.isOpen);
+      simStatus.textContent = tel.isOpen
+        ? `Vehicle Detected (${tel.distCm} cm) · MG995 Gate: 90° OPEN`
+        : 'Drag the 3D car along the driveway toward the gate to test HC-SR04 & MG995!';
       return;
     }
 
