@@ -67,9 +67,9 @@
     doorFails: 0,
     doorPinInput: '',
     doorMsg: 'ENTER PIN: 1234',
-    doorMethod: 'Ready (PIN / RFID / Face)',
-    rfidCardX: 72,
-    rfidCardY: 244,
+    doorMethod: 'Ready (RFID / App / PIN)',
+    rfidCardX: 446,
+    rfidCardY: 246,
     gateCarIn: false,
     powerWatts: 420,
     fireActive: false
@@ -300,7 +300,7 @@
       const keypadSvg = keypadKeys.map((k, idx) => {
         const col = idx % 3;
         const row = Math.floor(idx / 3);
-        const kx = 294 + col * 24;
+        const kx = 186 + col * 24;
         const ky = 148 + row * 22;
         const fill = k === '#' ? '#16a34a' : (k === '*' ? '#dc2626' : '#334155');
         return `
@@ -315,84 +315,82 @@
         <svg id="kristinaSimSvg" viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg" style="touch-action:none;user-select:none;-webkit-user-select:none;">
           <rect width="680" height="320" fill="#f8fafc"/>
 
-          <!-- Front Door Wall -->
-          <rect x="136" y="34" width="352" height="252" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.8"/>
+          <!-- LEFT SIDE: Complete Door, LCD, Keypad & RFID Reader -->
+          <rect x="24" y="34" width="356" height="252" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.8"/>
 
-          <!-- Door Frame & Animated Door Leaf -->
-          <rect x="158" y="88" width="112" height="198" rx="4" fill="#0f172a"/>
-          <g style="transition:transform 0.45s ease;transform-origin:158px 187px;transform:scaleX(${open ? '0.28' : '1'});">
-            <rect x="158" y="88" width="112" height="198" rx="4" fill="${open ? '#dcfce7' : '#e0e7ff'}" stroke="${open ? '#16a34a' : '#4f46e5'}" stroke-width="2.2"/>
-            <circle cx="256" cy="188" r="5.5" fill="${open ? '#16a34a' : '#4f46e5'}"/>
+          <!-- Door Frame & Animated Door Leaf (No Camera) -->
+          <rect x="46" y="66" width="114" height="220" rx="5" fill="#0f172a"/>
+          <g style="transition:transform 0.45s ease;transform-origin:46px 176px;transform:scaleX(${open ? '0.26' : '1'});">
+            <rect x="46" y="66" width="114" height="220" rx="5" fill="${open ? '#dcfce7' : '#e0e7ff'}" stroke="${open ? '#16a34a' : '#4f46e5'}" stroke-width="2.2"/>
+            <circle cx="146" cy="176" r="5.5" fill="${open ? '#16a34a' : '#4f46e5'}"/>
           </g>
-          <text x="214" y="190" text-anchor="middle" fill="${open ? '#4ade80' : '#312e81'}" font-size="11.5" font-weight="800" font-family="sans-serif">${open ? 'OPEN' : 'LOCKED'}</text>
-
-          <!-- ESP32-CAM above Door (Clickable to Scan Face!) -->
-          <g id="camScanBtn" style="cursor:pointer;">
-            <rect x="188" y="48" width="52" height="28" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/>
-            <circle cx="214" cy="62" r="7" fill="#38bdf8" stroke="#ffffff" stroke-width="1.6"/>
-            <text x="214" y="43" text-anchor="middle" fill="#0f172a" font-size="8.5" font-weight="800" font-family="sans-serif">ESP32-CAM (Tap)</text>
-          </g>
+          <text x="103" y="180" text-anchor="middle" fill="${open ? '#4ade80' : '#312e81'}" font-size="12" font-weight="800" font-family="sans-serif">${open ? 'OPEN' : 'LOCKED'}</text>
+          <text x="103" y="56" text-anchor="middle" fill="#475569" font-size="9.5" font-weight="800" font-family="sans-serif">SMART DOOR</text>
 
           <!-- 16x2 I2C LCD Display -->
-          <rect x="290" y="64" width="178" height="48" rx="6" fill="#15803d"/>
-          <rect x="298" y="72" width="162" height="32" rx="3" fill="${lockedOut ? '#991b1b' : '#1d4ed8'}"/>
-          <text x="379" y="92" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="monospace">${escapeHtml(simState.doorMsg)}</text>
+          <rect x="180" y="62" width="182" height="48" rx="6" fill="#15803d"/>
+          <rect x="188" y="70" width="166" height="32" rx="3" fill="${lockedOut ? '#991b1b' : '#1d4ed8'}"/>
+          <text x="271" y="90" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="monospace">${escapeHtml(simState.doorMsg)}</text>
 
           <!-- Interactive 4x3 Clickable Keypad (PIN = 1234) -->
-          <rect x="288" y="124" width="80" height="118" rx="7" fill="#0f172a"/>
-          <text x="328" y="140" text-anchor="middle" fill="#94a3b8" font-size="8" font-weight="700" font-family="sans-serif">KEYPAD (1234)</text>
+          <rect x="180" y="124" width="80" height="118" rx="7" fill="#0f172a"/>
+          <text x="220" y="140" text-anchor="middle" fill="#94a3b8" font-size="8" font-weight="700" font-family="sans-serif">PIN (1234)</text>
           ${keypadSvg}
 
           <!-- RFID-RC522 Reader Zone (Drop RFID Card Here!) -->
           <g id="rfidZone">
-            <rect x="380" y="124" width="88" height="74" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2" stroke-dasharray="4 3"/>
-            <text x="424" y="146" text-anchor="middle" fill="#1e3a8a" font-size="10" font-weight="800" font-family="sans-serif">RFID-RC522</text>
-            <circle cx="424" cy="168" r="14" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
-            <circle cx="424" cy="168" r="7" fill="#2563eb"/>
-            <text x="424" y="191" text-anchor="middle" fill="#2563eb" font-size="7.5" font-weight="700" font-family="sans-serif">Drop Card Here</text>
+            <rect x="272" y="124" width="90" height="74" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2" stroke-dasharray="4 3"/>
+            <text x="317" y="146" text-anchor="middle" fill="#1e3a8a" font-size="10" font-weight="800" font-family="sans-serif">RFID-RC522</text>
+            <circle cx="317" cy="168" r="14" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+            <circle cx="317" cy="168" r="7" fill="#2563eb"/>
+            <text x="317" y="191" text-anchor="middle" fill="#2563eb" font-size="7.5" font-weight="700" font-family="sans-serif">Drop Card Here</text>
           </g>
 
           <!-- SG90 Bolt + Red/Green LEDs + Buzzer -->
-          <rect x="380" y="208" width="88" height="62" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
-          <circle cx="400" cy="228" r="8" fill="${lockedOut ? '#ef4444' : '#fecaca'}" class="${lockedOut ? 'alarm-pulse' : ''}"/>
-          <circle cx="424" cy="228" r="8" fill="${open ? '#22c55e' : '#dcfce7'}"/>
-          <circle cx="448" cy="228" r="8" fill="${lockedOut ? '#0f172a' : '#cbd5e1'}" class="${lockedOut ? 'alarm-pulse' : ''}"/>
-          <rect x="394" y="246" width="58" height="12" rx="4" fill="#f59e0b" class="bolt-move" style="transform:translateX(${open ? '-14px' : '0px'})"/>
-          <text x="424" y="266" text-anchor="middle" fill="#64748b" font-size="7.5" font-family="monospace">SG90 ${open ? '90°' : '0°'}</text>
+          <rect x="272" y="208" width="90" height="62" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+          <circle cx="292" cy="228" r="8" fill="${lockedOut ? '#ef4444' : '#fecaca'}" class="${lockedOut ? 'alarm-pulse' : ''}"/>
+          <circle cx="317" cy="228" r="8" fill="${open ? '#22c55e' : '#dcfce7'}"/>
+          <circle cx="342" cy="228" r="8" fill="${lockedOut ? '#0f172a' : '#cbd5e1'}" class="${lockedOut ? 'alarm-pulse' : ''}"/>
+          <rect x="288" y="246" width="58" height="12" rx="4" fill="#f59e0b" class="bolt-move" style="transform:translateX(${open ? '-14px' : '0px'})"/>
+          <text x="317" y="266" text-anchor="middle" fill="#64748b" font-size="7.5" font-family="monospace">SG90 ${open ? '90°' : '0°'}</text>
 
-          <!-- DRAGGABLE RFID CARD (Start on Left) -->
-          <g id="dragRfidCard" transform="translate(${cx}, ${cy})" style="cursor:grab;">
-            <rect x="-46" y="-28" width="92" height="56" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="2.2"/>
-            <rect x="-36" y="-14" width="18" height="14" rx="2" fill="#f59e0b"/>
-            <text x="10" y="-4" text-anchor="middle" fill="#1e3a8a" font-size="9.5" font-weight="800" font-family="sans-serif">RFID CARD</text>
-            <text x="0" y="16" text-anchor="middle" fill="#64748b" font-size="7.5" font-weight="700" font-family="sans-serif">Drag to Reader</text>
-          </g>
-
-          <!-- OWNER MOBILE PHONE (Live Door Status & 3-Fail Security Alert) -->
-          <g transform="translate(514, 34)">
+          <!-- RIGHT SIDE: MOBILE APP PHONE + DRAGGABLE RFID CARD -->
+          <g transform="translate(508, 34)">
             <rect x="0" y="0" width="148" height="252" rx="22" fill="#0f172a" stroke="#334155" stroke-width="2"/>
             <rect x="50" y="9" width="48" height="5" rx="2.5" fill="#334155"/>
             <rect x="8" y="22" width="132" height="218" rx="14" fill="#ffffff"/>
-            <text x="74" y="42" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="800" font-family="sans-serif">Security App</text>
+            <text x="74" y="42" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="800" font-family="sans-serif">Door App</text>
             <rect x="16" y="54" width="116" height="44" rx="9" fill="${open ? '#ecfdf5' : (lockedOut ? '#fef2f2' : '#f8fafc')}" stroke="${open ? '#10b981' : (lockedOut ? '#ef4444' : '#e2e8f0')}"/>
-            <text x="74" y="73" text-anchor="middle" fill="${open ? '#065f46' : (lockedOut ? '#b91c1c' : '#0f172a')}" font-size="10.5" font-weight="800" font-family="sans-serif">${open ? 'DOOR UNLOCKED' : (lockedOut ? 'LOCKOUT ALERT!' : 'DOOR LOCKED')}</text>
+            <text x="74" y="73" text-anchor="middle" fill="${open ? '#065f46' : (lockedOut ? '#b91c1c' : '#0f172a')}" font-size="10.5" font-weight="800" font-family="sans-serif">${open ? 'UNLOCKED' : (lockedOut ? 'LOCKOUT!' : 'LOCKED')}</text>
             <text x="74" y="89" text-anchor="middle" fill="#64748b" font-size="8" font-family="monospace">Fails: ${simState.doorFails}/3</text>
 
             ${lockedOut ? `
-              <rect x="16" y="108" width="116" height="58" rx="9" fill="#fef2f2" stroke="#fca5a5" class="alarm-pulse"/>
-              <text x="74" y="128" text-anchor="middle" fill="#b91c1c" font-size="9" font-weight="800" font-family="sans-serif">INTRUDER ALERT!</text>
-              <text x="74" y="144" text-anchor="middle" fill="#7f1d1d" font-size="8" font-family="sans-serif">3 wrong PINs detected</text>
-              <text x="74" y="158" text-anchor="middle" fill="#7f1d1d" font-size="8" font-family="sans-serif">Buzzer Active!</text>
+              <rect x="16" y="106" width="116" height="48" rx="9" fill="#fef2f2" stroke="#fca5a5" class="alarm-pulse"/>
+              <text x="74" y="126" text-anchor="middle" fill="#b91c1c" font-size="9" font-weight="800" font-family="sans-serif">INTRUDER ALERT!</text>
+              <text x="74" y="142" text-anchor="middle" fill="#7f1d1d" font-size="8" font-family="sans-serif">3 wrong PINs</text>
             ` : `
-              <rect x="16" y="108" width="116" height="58" rx="9" fill="#f8fafc" stroke="#e2e8f0"/>
-              <text x="74" y="128" text-anchor="middle" fill="#475569" font-size="8.5" font-weight="700" font-family="sans-serif">Last Event:</text>
-              <text x="74" y="146" text-anchor="middle" fill="#0f172a" font-size="8.5" font-weight="700" font-family="monospace">${escapeHtml(simState.doorMethod.slice(0, 18))}</text>
+              <rect x="16" y="106" width="116" height="48" rx="9" fill="#f8fafc" stroke="#e2e8f0"/>
+              <text x="74" y="124" text-anchor="middle" fill="#475569" font-size="8.5" font-weight="700" font-family="sans-serif">Status:</text>
+              <text x="74" y="140" text-anchor="middle" fill="#0f172a" font-size="8.5" font-weight="700" font-family="monospace">${escapeHtml(simState.doorMethod.slice(0, 17))}</text>
             `}
 
-            <g id="phoneDoorResetBtn" style="cursor:pointer;">
-              <rect x="18" y="182" width="112" height="36" rx="9" fill="#0f172a"/>
-              <text x="74" y="204" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">${open || lockedOut ? 'Lock &amp; Reset' : 'Remote Unlock'}</text>
+            <!-- Unlock / Lock Buttons on Phone -->
+            <g id="phoneDoorUnlockBtn" style="cursor:pointer;">
+              <rect x="18" y="164" width="112" height="30" rx="8" fill="${open ? '#16a34a' : '#2563eb'}"/>
+              <text x="74" y="183" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">Unlock via App</text>
             </g>
+            <g id="phoneDoorLockBtn" style="cursor:pointer;">
+              <rect x="18" y="200" width="112" height="30" rx="8" fill="#0f172a"/>
+              <text x="74" y="219" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">Lock &amp; Reset</text>
+            </g>
+          </g>
+
+          <!-- DRAGGABLE RFID CARD (Beside the Phone, Drag Left onto RFID-RC522!) -->
+          <g id="dragRfidCard" transform="translate(${cx}, ${cy})" style="cursor:grab;">
+            <rect x="-46" y="-28" width="92" height="56" rx="9" fill="#ffffff" stroke="#2563eb" stroke-width="2.2"/>
+            <rect x="-36" y="-14" width="18" height="14" rx="2" fill="#f59e0b"/>
+            <text x="10" y="-4" text-anchor="middle" fill="#1e3a8a" font-size="9.5" font-weight="800" font-family="sans-serif">RFID CARD</text>
+            <text x="0" y="16" text-anchor="middle" fill="#2563eb" font-size="7.5" font-weight="700" font-family="sans-serif">← Drag to Reader</text>
           </g>
         </svg>
       `;
@@ -440,35 +438,28 @@
         });
       });
 
-      // ESP32-CAM tap to verify face
-      document.getElementById('camScanBtn').addEventListener('click', () => {
+      // Phone App Unlock & Lock Buttons
+      document.getElementById('phoneDoorUnlockBtn').addEventListener('click', () => {
         simState.doorFails = 0;
         simState.doorUnlocked = true;
         simState.doorPinInput = '';
-        simState.doorMsg = 'FACE VERIFIED!';
-        simState.doorMethod = 'ESP32-CAM Face OK';
+        simState.doorMsg = 'APP UNLOCKED!';
+        simState.doorMethod = 'Mobile App Unlock';
         renderSimulation();
       });
 
-      // Phone Remote Lock/Unlock/Reset
-      document.getElementById('phoneDoorResetBtn').addEventListener('click', () => {
-        if (open || lockedOut) {
-          simState.doorFails = 0;
-          simState.doorUnlocked = false;
-          simState.doorPinInput = '';
-          simState.doorMsg = 'ENTER PIN: 1234';
-          simState.doorMethod = 'Locked by Phone';
-          simState.rfidCardX = 72;
-          simState.rfidCardY = 244;
-        } else {
-          simState.doorUnlocked = true;
-          simState.doorMsg = 'REMOTE UNLOCKED';
-          simState.doorMethod = 'Phone App Unlock';
-        }
+      document.getElementById('phoneDoorLockBtn').addEventListener('click', () => {
+        simState.doorFails = 0;
+        simState.doorUnlocked = false;
+        simState.doorPinInput = '';
+        simState.doorMsg = 'ENTER PIN: 1234';
+        simState.doorMethod = 'Locked by App';
+        simState.rfidCardX = 446;
+        simState.rfidCardY = 246;
         renderSimulation();
       });
 
-      // Draggable RFID Card -> Drop on RFID-RC522 Reader (x: 375..475, y: 120..205)
+      // Draggable RFID Card -> Drop on RFID-RC522 Reader (x: 265..368, y: 118..205)
       const kSvg = document.getElementById('kristinaSimSvg');
       const cardEl = document.getElementById('dragRfidCard');
       let draggingCard = false;
@@ -483,13 +474,12 @@
       kSvg.addEventListener('pointermove', e => {
         if (!draggingCard) return;
         const rect = kSvg.getBoundingClientRect();
-        const x = Math.max(52, Math.min(475, Math.round(((e.clientX - rect.left) / rect.width) * 680)));
+        const x = Math.max(52, Math.min(480, Math.round(((e.clientX - rect.left) / rect.width) * 680)));
         const y = Math.max(46, Math.min(285, Math.round(((e.clientY - rect.top) / rect.height) * 320)));
         simState.rfidCardX = x;
         simState.rfidCardY = y;
         cardEl.setAttribute('transform', `translate(${x}, ${y})`);
-        // Check if card touched RFID-RC522 reader!
-        if (x >= 368 && x <= 476 && y >= 115 && y <= 208 && !simState.doorUnlocked) {
+        if (x >= 262 && x <= 372 && y >= 115 && y <= 208 && !simState.doorUnlocked) {
           draggingCard = false;
           simState.doorFails = 0;
           simState.doorUnlocked = true;
@@ -509,12 +499,12 @@
       kSvg.addEventListener('pointercancel', stopCardDrag);
 
       simControls.innerHTML = `
-        <button type="button" class="sim-btn success" id="simDoorFaceBtn">Scan Face (CAM)</button>
+        <button type="button" class="sim-btn success ${open ? 'active' : ''}" id="simDoorAppBtn">Unlock via App</button>
         <button type="button" class="sim-btn danger ${lockedOut ? 'active' : ''}" id="simDoorFailBtn">Test Wrong PIN (${simState.doorFails}/3)</button>
         <button type="button" class="sim-btn" id="simDoorResetBtn">Lock &amp; Reset</button>
       `;
-      document.getElementById('simDoorFaceBtn').onclick = () => {
-        simState.doorFails = 0; simState.doorUnlocked = true; simState.doorMsg = 'FACE VERIFIED!'; simState.doorMethod = 'ESP32-CAM Face OK'; renderSimulation();
+      document.getElementById('simDoorAppBtn').onclick = () => {
+        simState.doorFails = 0; simState.doorUnlocked = true; simState.doorMsg = 'APP UNLOCKED!'; simState.doorMethod = 'Mobile App Unlock'; renderSimulation();
       };
       document.getElementById('simDoorFailBtn').onclick = () => {
         simState.doorUnlocked = false;
@@ -524,7 +514,7 @@
         renderSimulation();
       };
       document.getElementById('simDoorResetBtn').onclick = () => {
-        simState.doorFails = 0; simState.doorUnlocked = false; simState.doorPinInput = ''; simState.doorMsg = 'ENTER PIN: 1234'; simState.doorMethod = 'Locked & Reset'; simState.rfidCardX = 72; simState.rfidCardY = 244; renderSimulation();
+        simState.doorFails = 0; simState.doorUnlocked = false; simState.doorPinInput = ''; simState.doorMsg = 'ENTER PIN: 1234'; simState.doorMethod = 'Locked & Reset'; simState.rfidCardX = 446; simState.rfidCardY = 246; renderSimulation();
       };
       if (lockedOut) {
         simStatus.classList.add('alert');
@@ -533,7 +523,7 @@
         simStatus.classList.add('ok');
         simStatus.textContent = `Unlocked (${simState.doorMethod}) · SG90 Servo 90° · Green LED ON`;
       } else {
-        simStatus.textContent = 'Type PIN 1234 on Keypad, Drag RFID Card to Reader, or Tap ESP32-CAM!';
+        simStatus.textContent = 'Drag RFID Card to Reader, Tap Unlock on Phone App, or Type PIN 1234!';
       }
       return;
     }
@@ -1148,7 +1138,7 @@
       title: 'ESP32 Smart Door Access & Security System',
       owner: 'Kristina Baskota',
       scale: 'ESP32-SD-002',
-      summary: '4x4 Matrix Keypad, RFID-RC522 reader, I2C 16x2 LCD, ESP32-CAM, SG90 door lock servo, and Red/Green LEDs + piezo buzzer with 3-fail lockout alert.',
+      summary: 'RFID-RC522 card reader, Mobile App remote unlock, 4x4 Matrix Keypad, I2C 16x2 LCD, SG90 door lock servo, and Red/Green LEDs + piezo buzzer with 3-fail lockout alert.',
       pins: [
         ['RFID-RC522 (SPI 3.3V)', 'SDA 5 · SCK 18 · MOSI 23 · MISO 19'],
         ['16x2 LCD (I2C)', 'SDA 21 · SCL 22'],
@@ -1157,9 +1147,9 @@
       ],
       steps: [
         'Wire RFID-RC522 to ESP32 SPI pins (powered strictly by 3.3V) and 16x2 LCD to I2C (SDA 21, SCL 22).',
-        'Connect the 4x4 Matrix Keypad row/column bus and ESP32-CAM module for PIN + facial recognition.',
+        'Connect the 4x4 Matrix Keypad row/column bus and Wi-Fi Mobile App control on ESP32.',
         'Connect SG90 door lock servo signal to PWM GPIO 13 (5V & GND) and wire Red/Green LEDs + piezo buzzer.',
-        'Program 3-fail automatic lockout that triggers the alarm and sends a phone notification.'
+        'Program RFID card + Mobile App unlock + 3-fail automatic lockout that triggers the alarm and sends a phone notification.'
       ],
       svg: lightWiringFrame('Smart Door Security — Wiring Diagram', 'ESP32-SD-002', `
         <text x="158" y="152" text-anchor="end" fill="#fca5a5" font-size="10" font-weight="700" font-family="monospace">3.3V / 5V ●</text>
@@ -1172,22 +1162,23 @@
         <rect x="236" y="62" width="194" height="84" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2.2"/>
         <text x="333" y="88" text-anchor="middle" fill="#1e3a8a" font-size="12" font-weight="800" font-family="sans-serif">RFID-RC522 READER</text>
         <text x="333" y="110" text-anchor="middle" fill="#2563eb" font-size="10.5" font-weight="700" font-family="monospace">3.3V ONLY · SPI BUS</text>
-        <text x="333" y="130" text-anchor="middle" fill="#475569" font-size="9.5" font-family="sans-serif">Card &amp; Key Fob Access</text>
+        <text x="333" y="130" text-anchor="middle" fill="#475569" font-size="9.5" font-family="sans-serif">Card &amp; Key Fob Unlock</text>
 
-        <!-- 4x4 Keypad + ESP32-CAM -->
+        <!-- 4x4 Keypad -->
         <rect x="236" y="164" width="194" height="74" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.2"/>
         <text x="333" y="190" text-anchor="middle" fill="#4c1d95" font-size="12" font-weight="800" font-family="sans-serif">4x4 MATRIX KEYPAD</text>
         <text x="333" y="214" text-anchor="middle" fill="#6d28d9" font-size="10" font-weight="700" font-family="monospace">PIN Entry · 3-Fail Lockout</text>
 
-        <rect x="236" y="256" width="194" height="76" rx="12" fill="#f1f5f9" stroke="#475569" stroke-width="2.2"/>
-        <text x="333" y="282" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="800" font-family="sans-serif">ESP32-CAM (OV2640)</text>
-        <text x="333" y="306" text-anchor="middle" fill="#475569" font-size="10" font-weight="700" font-family="monospace">Facial Recognition (5V)</text>
+        <!-- Mobile App Wi-Fi -->
+        <rect x="236" y="256" width="194" height="76" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="2.2"/>
+        <text x="333" y="282" text-anchor="middle" fill="#065f46" font-size="12" font-weight="800" font-family="sans-serif">MOBILE APP (WI-FI)</text>
+        <text x="333" y="306" text-anchor="middle" fill="#047857" font-size="10" font-weight="700" font-family="monospace">Remote Unlock &amp; Alerts</text>
 
         <!-- 16x2 I2C LCD -->
         <rect x="492" y="62" width="204" height="86" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2.2"/>
         <text x="594" y="86" text-anchor="middle" fill="#065f46" font-size="12" font-weight="800" font-family="sans-serif">16x2 LCD DISPLAY (I2C)</text>
         <rect x="514" y="98" width="160" height="34" rx="6" fill="#1d4ed8"/>
-        <text x="594" y="119" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700" font-family="monospace">ENTER PIN / CARD</text>
+        <text x="594" y="119" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700" font-family="monospace">SCAN CARD / PIN</text>
 
         <!-- SG90 Servo Lock -->
         <rect x="492" y="168" width="204" height="74" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="2.2"/>
