@@ -318,19 +318,31 @@
           <!-- LEFT SIDE: Complete Door, LCD, Keypad & RFID Reader -->
           <rect x="24" y="34" width="356" height="252" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.8"/>
 
-          <!-- Door Frame & Animated Door Leaf (No Camera) -->
-          <rect x="46" y="66" width="114" height="220" rx="5" fill="#0f172a"/>
-          <g style="transition:transform 0.45s ease;transform-origin:46px 176px;transform:scaleX(${open ? '0.26' : '1'});">
-            <rect x="46" y="66" width="114" height="220" rx="5" fill="${open ? '#dcfce7' : '#e0e7ff'}" stroke="${open ? '#16a34a' : '#4f46e5'}" stroke-width="2.2"/>
-            <circle cx="146" cy="176" r="5.5" fill="${open ? '#16a34a' : '#4f46e5'}"/>
+          <!-- Door Frame & True 3D Swinging Door Leaf (No Camera) -->
+          <g class="door-3d-frame">
+            <!-- Warm Interior Room Visible When 3D Door Swings Open -->
+            <rect x="46" y="66" width="114" height="220" rx="5" fill="#1e293b"/>
+            <polygon points="46,286 160,286 144,252 62,252" fill="#fef3c7" opacity="${open ? '0.9' : '0.15'}" id="doorFloorLight"/>
+            <rect x="62" y="82" width="82" height="170" fill="#fefce8" opacity="${open ? '0.88' : '0.1'}" id="doorRoomLight"/>
+            <text id="doorStatusText" x="103" y="182" text-anchor="middle" fill="${open ? '#15803d' : '#94a3b8'}" font-size="11.5" font-weight="800" font-family="sans-serif">${open ? 'OPEN' : ''}</text>
+
+            <!-- 3D Perspective Swinging Door Leaf -->
+            <g id="door3dLeaf" class="door-3d-leaf ${open ? 'is-open' : ''}">
+              <rect x="46" y="66" width="114" height="220" rx="5" fill="#4f46e5" stroke="#312e81" stroke-width="2.2"/>
+              <!-- 3D Recessed Door Panels -->
+              <rect x="58" y="82" width="90" height="78" rx="4" fill="#6366f1" stroke="#4338ca" stroke-width="1.5"/>
+              <rect x="58" y="176" width="90" height="92" rx="4" fill="#6366f1" stroke="#4338ca" stroke-width="1.5"/>
+              <!-- Brass Door Handle -->
+              <rect x="136" y="166" width="16" height="6" rx="3" fill="#fbbf24" stroke="#b45309" stroke-width="1"/>
+              <circle cx="148" cy="169" r="3.5" fill="#f59e0b"/>
+            </g>
           </g>
-          <text x="103" y="180" text-anchor="middle" fill="${open ? '#4ade80' : '#312e81'}" font-size="12" font-weight="800" font-family="sans-serif">${open ? 'OPEN' : 'LOCKED'}</text>
           <text x="103" y="56" text-anchor="middle" fill="#475569" font-size="9.5" font-weight="800" font-family="sans-serif">SMART DOOR</text>
 
           <!-- 16x2 I2C LCD Display -->
           <rect x="180" y="62" width="182" height="48" rx="6" fill="#15803d"/>
-          <rect x="188" y="70" width="166" height="32" rx="3" fill="${lockedOut ? '#991b1b' : '#1d4ed8'}"/>
-          <text x="271" y="90" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="monospace">${escapeHtml(simState.doorMsg)}</text>
+          <rect id="lcdScreenRect" x="188" y="70" width="166" height="32" rx="3" fill="${lockedOut ? '#991b1b' : '#1d4ed8'}"/>
+          <text id="lcdScreenText" x="271" y="90" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="monospace">${escapeHtml(simState.doorMsg)}</text>
 
           <!-- Interactive 4x3 Clickable Keypad (PIN = 1234) -->
           <rect x="180" y="124" width="80" height="118" rx="7" fill="#0f172a"/>
@@ -339,7 +351,7 @@
 
           <!-- RFID-RC522 Reader Zone (Drop RFID Card Here!) -->
           <g id="rfidZone">
-            <rect x="272" y="124" width="90" height="74" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2" stroke-dasharray="4 3"/>
+            <rect id="rfidZoneRect" x="272" y="124" width="90" height="74" rx="8" fill="${open ? '#dcfce7' : '#eff6ff'}" stroke="${open ? '#16a34a' : '#2563eb'}" stroke-width="2" stroke-dasharray="4 3"/>
             <text x="317" y="146" text-anchor="middle" fill="#1e3a8a" font-size="10" font-weight="800" font-family="sans-serif">RFID-RC522</text>
             <circle cx="317" cy="168" r="14" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
             <circle cx="317" cy="168" r="7" fill="#2563eb"/>
@@ -348,11 +360,11 @@
 
           <!-- SG90 Bolt + Red/Green LEDs + Buzzer -->
           <rect x="272" y="208" width="90" height="62" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
-          <circle cx="292" cy="228" r="8" fill="${lockedOut ? '#ef4444' : '#fecaca'}" class="${lockedOut ? 'alarm-pulse' : ''}"/>
-          <circle cx="317" cy="228" r="8" fill="${open ? '#22c55e' : '#dcfce7'}"/>
+          <circle id="doorRedLed" cx="292" cy="228" r="8" fill="${lockedOut ? '#ef4444' : '#fecaca'}" class="${lockedOut ? 'alarm-pulse' : ''}"/>
+          <circle id="doorGreenLed" cx="317" cy="228" r="8" fill="${open ? '#22c55e' : '#dcfce7'}"/>
           <circle cx="342" cy="228" r="8" fill="${lockedOut ? '#0f172a' : '#cbd5e1'}" class="${lockedOut ? 'alarm-pulse' : ''}"/>
-          <rect x="288" y="246" width="58" height="12" rx="4" fill="#f59e0b" class="bolt-move" style="transform:translateX(${open ? '-14px' : '0px'})"/>
-          <text x="317" y="266" text-anchor="middle" fill="#64748b" font-size="7.5" font-family="monospace">SG90 ${open ? '90°' : '0°'}</text>
+          <rect id="sg90Bolt" x="288" y="246" width="58" height="12" rx="4" fill="#f59e0b" class="bolt-move" style="transform:translateX(${open ? '-14px' : '0px'})"/>
+          <text id="sg90Label" x="317" y="266" text-anchor="middle" fill="#64748b" font-size="7.5" font-family="monospace">SG90 ${open ? '90°' : '0°'}</text>
 
           <!-- RIGHT SIDE: MOBILE APP PHONE + DRAGGABLE RFID CARD -->
           <g transform="translate(508, 34)">
@@ -360,8 +372,8 @@
             <rect x="50" y="9" width="48" height="5" rx="2.5" fill="#334155"/>
             <rect x="8" y="22" width="132" height="218" rx="14" fill="#ffffff"/>
             <text x="74" y="42" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="800" font-family="sans-serif">Door App</text>
-            <rect x="16" y="54" width="116" height="44" rx="9" fill="${open ? '#ecfdf5' : (lockedOut ? '#fef2f2' : '#f8fafc')}" stroke="${open ? '#10b981' : (lockedOut ? '#ef4444' : '#e2e8f0')}"/>
-            <text x="74" y="73" text-anchor="middle" fill="${open ? '#065f46' : (lockedOut ? '#b91c1c' : '#0f172a')}" font-size="10.5" font-weight="800" font-family="sans-serif">${open ? 'UNLOCKED' : (lockedOut ? 'LOCKOUT!' : 'LOCKED')}</text>
+            <rect id="phoneDoorBox" x="16" y="54" width="116" height="44" rx="9" fill="${open ? '#ecfdf5' : (lockedOut ? '#fef2f2' : '#f8fafc')}" stroke="${open ? '#10b981' : (lockedOut ? '#ef4444' : '#e2e8f0')}"/>
+            <text id="phoneDoorTitle" x="74" y="73" text-anchor="middle" fill="${open ? '#065f46' : (lockedOut ? '#b91c1c' : '#0f172a')}" font-size="10.5" font-weight="800" font-family="sans-serif">${open ? 'UNLOCKED' : (lockedOut ? 'LOCKOUT!' : 'LOCKED')}</text>
             <text x="74" y="89" text-anchor="middle" fill="#64748b" font-size="8" font-family="monospace">Fails: ${simState.doorFails}/3</text>
 
             ${lockedOut ? `
@@ -371,7 +383,7 @@
             ` : `
               <rect x="16" y="106" width="116" height="48" rx="9" fill="#f8fafc" stroke="#e2e8f0"/>
               <text x="74" y="124" text-anchor="middle" fill="#475569" font-size="8.5" font-weight="700" font-family="sans-serif">Status:</text>
-              <text x="74" y="140" text-anchor="middle" fill="#0f172a" font-size="8.5" font-weight="700" font-family="monospace">${escapeHtml(simState.doorMethod.slice(0, 17))}</text>
+              <text id="phoneDoorMethodText" x="74" y="140" text-anchor="middle" fill="#0f172a" font-size="8.5" font-weight="700" font-family="monospace">${escapeHtml(simState.doorMethod.slice(0, 17))}</text>
             `}
 
             <!-- Unlock / Lock Buttons on Phone -->
@@ -459,10 +471,47 @@
         renderSimulation();
       });
 
-      // Draggable RFID Card -> Drop on RFID-RC522 Reader (x: 265..368, y: 118..205)
+      // Smooth 60fps Continuous RFID Card Dragging (Opens when on Reader, Auto-Closes the instant it leaves!)
       const kSvg = document.getElementById('kristinaSimSvg');
       const cardEl = document.getElementById('dragRfidCard');
+      const door3dLeaf = document.getElementById('door3dLeaf');
+      const doorFloorLight = document.getElementById('doorFloorLight');
+      const doorRoomLight = document.getElementById('doorRoomLight');
+      const doorStatusText = document.getElementById('doorStatusText');
+      const lcdScreenText = document.getElementById('lcdScreenText');
+      const rfidZoneRect = document.getElementById('rfidZoneRect');
+      const doorGreenLed = document.getElementById('doorGreenLed');
+      const sg90Bolt = document.getElementById('sg90Bolt');
+      const sg90Label = document.getElementById('sg90Label');
+      const phoneDoorBox = document.getElementById('phoneDoorBox');
+      const phoneDoorTitle = document.getElementById('phoneDoorTitle');
+      const phoneDoorMethodText = document.getElementById('phoneDoorMethodText');
+
       let draggingCard = false;
+      let wasOnReader = (cx >= 260 && cx <= 376 && cy >= 112 && cy <= 212);
+
+      function updateDoorLiveVisuals(isOpenNow, msg, method) {
+        door3dLeaf.classList.toggle('is-open', isOpenNow);
+        doorFloorLight.setAttribute('opacity', isOpenNow ? '0.9' : '0.15');
+        doorRoomLight.setAttribute('opacity', isOpenNow ? '0.88' : '0.1');
+        doorStatusText.textContent = isOpenNow ? 'OPEN' : '';
+        lcdScreenText.textContent = msg;
+        rfidZoneRect.setAttribute('fill', isOpenNow ? '#dcfce7' : '#eff6ff');
+        rfidZoneRect.setAttribute('stroke', isOpenNow ? '#16a34a' : '#2563eb');
+        doorGreenLed.setAttribute('fill', isOpenNow ? '#22c55e' : '#dcfce7');
+        sg90Bolt.style.transform = `translateX(${isOpenNow ? '-14px' : '0px'})`;
+        sg90Label.textContent = `SG90 ${isOpenNow ? '90°' : '0°'}`;
+        phoneDoorBox.setAttribute('fill', isOpenNow ? '#ecfdf5' : '#f8fafc');
+        phoneDoorBox.setAttribute('stroke', isOpenNow ? '#10b981' : '#e2e8f0');
+        phoneDoorTitle.textContent = isOpenNow ? 'UNLOCKED' : 'LOCKED';
+        phoneDoorTitle.setAttribute('fill', isOpenNow ? '#065f46' : '#0f172a');
+        if (phoneDoorMethodText) phoneDoorMethodText.textContent = method;
+        simStatus.classList.remove('alert');
+        simStatus.classList.toggle('ok', isOpenNow);
+        simStatus.textContent = isOpenNow
+          ? `Unlocked (${method}) · 3D Door Open · SG90 90° · Green LED ON`
+          : 'Card removed from reader → Door Auto-Locked (SG90 0°)!';
+      }
 
       cardEl.addEventListener('pointerdown', e => {
         draggingCard = true;
@@ -479,14 +528,22 @@
         simState.rfidCardX = x;
         simState.rfidCardY = y;
         cardEl.setAttribute('transform', `translate(${x}, ${y})`);
-        if (x >= 262 && x <= 372 && y >= 115 && y <= 208 && !simState.doorUnlocked) {
-          draggingCard = false;
+
+        const onReader = (x >= 260 && x <= 376 && y >= 112 && y <= 212);
+        if (onReader && !wasOnReader) {
+          wasOnReader = true;
           simState.doorFails = 0;
           simState.doorUnlocked = true;
           simState.doorPinInput = '';
           simState.doorMsg = 'RFID ACCEPTED!';
-          simState.doorMethod = 'RFID Card Scanned';
-          renderSimulation();
+          simState.doorMethod = 'RFID Card Active';
+          updateDoorLiveVisuals(true, simState.doorMsg, simState.doorMethod);
+        } else if (!onReader && wasOnReader) {
+          wasOnReader = false;
+          simState.doorUnlocked = false;
+          simState.doorMsg = 'DOOR LOCKED';
+          simState.doorMethod = 'Card Removed';
+          updateDoorLiveVisuals(false, simState.doorMsg, simState.doorMethod);
         }
       });
 
