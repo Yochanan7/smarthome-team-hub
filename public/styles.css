@@ -1738,13 +1738,14 @@ input:focus, select:focus {
     top: 86px;
   }
 
-  /* Deadlines View: Side-by-Side Timer/Milestones + Coursework Marks/Safety */
-  .dl-desktop-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 20px;
-    align-items: start;
-  }
+.dl-minimal-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+}
 
   /* Member Detail: Centered spacious container */
   #memberView {

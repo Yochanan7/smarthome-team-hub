@@ -421,18 +421,10 @@
     renderSimulation();
   }
 
-  const nextDeadlineTitle = document.getElementById('nextDeadlineTitle');
-  const nextDeadlineWeight = document.getElementById('nextDeadlineWeight');
-  const nextDeadlineDateLine = document.getElementById('nextDeadlineDateLine');
-  const cdDays = document.getElementById('cdDays');
-  const cdHours = document.getElementById('cdHours');
-  const cdMins = document.getElementById('cdMins');
-  const cdSecs = document.getElementById('cdSecs');
   const deadlinesList = document.getElementById('deadlinesList');
   const addDeadlineForm = document.getElementById('addDeadlineForm');
   const newDeadlineTitle = document.getElementById('newDeadlineTitle');
   const newDeadlineDate = document.getElementById('newDeadlineDate');
-  const reportChecklistList = document.getElementById('reportChecklistList');
 
   const editDeadlineModal = document.getElementById('editDeadlineModal');
   const closeEditDeadlineBtn = document.getElementById('closeEditDeadlineBtn');
@@ -1018,8 +1010,8 @@
       headerTitle.textContent = 'Prototype Blueprint';
       headerSubtitle.textContent = 'Model & wiring before making';
     } else if (view === 'deadlines') {
-      headerTitle.textContent = 'Deadlines & Info';
-      headerSubtitle.textContent = 'LMU Coursework • 50% Module Mark';
+      headerTitle.textContent = 'Deadlines';
+      headerSubtitle.textContent = 'Milestones & due dates';
     }
 
     renderAll();
@@ -1245,49 +1237,8 @@
     return new Date(`${dateStr}T23:59:59`).getTime();
   }
 
-  function getNextActiveDeadline() {
-    if (!appState || !Array.isArray(appState.deadlines)) return null;
-    const upcoming = appState.deadlines
-      .filter(d => !d.done)
-      .sort((a, b) => getDueTimestamp(a.dueDate) - getDueTimestamp(b.dueDate));
-    return upcoming[0] || null;
-  }
-
-  function updateCountdownTick() {
-    if (!appState) return;
-    const next = getNextActiveDeadline();
-    if (!next) {
-      nextDeadlineTitle.textContent = 'All milestones completed!';
-      nextDeadlineWeight.textContent = '100%';
-      cdDays.textContent = '00';
-      cdHours.textContent = '00';
-      cdMins.textContent = '00';
-      cdSecs.textContent = '00';
-      nextDeadlineDateLine.textContent = 'Great job team!';
-      return;
-    }
-
-    nextDeadlineTitle.textContent = next.title;
-    nextDeadlineWeight.textContent = next.weight || 'Due';
-    const diff = Math.max(0, getDueTimestamp(next.dueDate) - Date.now());
-    const days = Math.floor(diff / 86400000);
-    const hours = Math.floor((diff % 86400000) / 3600000);
-    const mins = Math.floor((diff % 3600000) / 60000);
-    const secs = Math.floor((diff % 60000) / 1000);
-
-    cdDays.textContent = String(days).padStart(2, '0');
-    cdHours.textContent = String(hours).padStart(2, '0');
-    cdMins.textContent = String(mins).padStart(2, '0');
-    cdSecs.textContent = String(secs).padStart(2, '0');
-    const formattedDate = new Date(`${next.dueDate}T12:00:00`).toLocaleDateString(undefined, {
-      weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'
-    });
-    nextDeadlineDateLine.textContent = diff === 0 ? `Due today (${formattedDate})` : `Target date: ${formattedDate}`;
-  }
-
   function renderDeadlines() {
     if (!appState) return;
-    updateCountdownTick();
 
     const list = [...(appState.deadlines || [])].sort(
       (a, b) => getDueTimestamp(a.dueDate) - getDueTimestamp(b.dueDate)
@@ -1331,23 +1282,6 @@
         editDeadlineTitle.value = dl.title;
         editDeadlineDate.value = dl.dueDate;
         editDeadlineModal.classList.remove('hidden');
-      });
-    });
-
-    const checklist = appState.reportChecklist || [];
-    reportChecklistList.innerHTML = checklist.map(c => `
-      <div class="list-row ${c.done ? 'is-done' : ''}">
-        <label class="row-left">
-          <input type="checkbox" class="row-check rc-check" data-rc-id="${c.id}" ${c.done ? 'checked' : ''} />
-          <div class="row-title">${escapeHtml(c.title)}</div>
-        </label>
-      </div>
-    `).join('');
-
-    reportChecklistList.querySelectorAll('.rc-check').forEach(chk => {
-      chk.addEventListener('change', async () => {
-        await api(`/api/report-checklist/${chk.dataset.rcId}`, 'PATCH', { done: chk.checked });
-        showSavedToast('Checklist saved & synced');
       });
     });
   }
@@ -1412,11 +1346,6 @@
     await api('/api/deadlines', 'POST', { title, dueDate, weight: 'Milestone' });
     showSavedToast('Milestone added & synced');
   });
-
-  // Tick countdown every second while on Deadlines view
-  setInterval(() => {
-    if (currentView === 'deadlines') updateCountdownTick();
-  }, 1000);
   navAllBuy.addEventListener('click', () => {
     renderAllBuyModal();
     allBuyModal.classList.remove('hidden');
