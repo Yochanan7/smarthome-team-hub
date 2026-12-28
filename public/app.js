@@ -976,32 +976,49 @@ ${monthlyKwh.toFixed(1)} kWh/mo · ${readings.powerBill.textContent}`;
             <polygon points="340,312 650,234 650,246 340,324" fill="#475569"/>
           </g>
 
-          <!-- 3D Compound Back Wall (Left of Gate) -->
+          <!-- 3D Residential Compound Wall (Left of Gate) -->
           <g>
-            <polygon points="222,184 316,154 316,112 222,142" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/>
-            <polygon points="222,142 316,112 328,118 234,148" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+            <polygon points="196,192 316,154 316,112 196,150" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/>
+            <polygon points="196,150 316,112 328,118 208,156" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
           </g>
 
-          <!-- 3D Compound Back Wall (Right of Gate) -->
+          <!-- 3D Modern Smart Home & Garage Inside Compound (Right Side) -->
           <g>
-            <polygon points="366,162 496,204 496,162 366,120" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.2"/>
-            <polygon points="366,120 496,162 508,158 378,116" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+            <!-- House Main Front Wall -->
+            <polygon points="444,178 584,132 584,64 444,110" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+            <!-- House Side Wall -->
+            <polygon points="584,132 642,158 642,90 584,64" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.4"/>
+            <!-- Pitched Modern Roof -->
+            <polygon points="434,112 586,60 652,90 500,142" fill="#334155" stroke="#1e293b" stroke-width="1.5"/>
+            <polygon points="434,112 500,142 500,148 434,118" fill="#1e293b"/>
+            <!-- Warm Lit House Windows -->
+            <polygon points="458,128 490,117 490,94 458,105" fill="#fef08a" stroke="#ca8a04" stroke-width="1.3"/>
+            <polygon points="502,113 534,102 534,79 502,90" fill="#fef08a" stroke="#ca8a04" stroke-width="1.3"/>
+            <!-- Garage Door Opening -->
+            <polygon points="536,148 576,134 576,98 536,112" fill="#cbd5e1" stroke="#64748b" stroke-width="1.3"/>
+            <line x1="536" y1="122" x2="576" y2="108" stroke="#94a3b8" stroke-width="1"/>
+            <line x1="536" y1="134" x2="576" y2="120" stroke="#94a3b8" stroke-width="1"/>
+            <text x="514" y="164" fill="#475569" font-size="8.5" font-weight="800" font-family="sans-serif">SMART HOME</text>
           </g>
 
-          <!-- Decorative 3D Bushes / Trees -->
+          <!-- Decorative 3D Garden Bushes -->
           <g>
-            <ellipse cx="186" cy="186" rx="22" ry="12" fill="#15803d" opacity="0.22"/>
-            <circle cx="178" cy="172" r="14" fill="#16a34a"/><circle cx="192" cy="176" r="12" fill="#22c55e"/><circle cx="184" cy="164" r="11" fill="#4ade80"/>
-            <ellipse cx="524" cy="186" rx="22" ry="12" fill="#15803d" opacity="0.22"/>
-            <circle cx="516" cy="172" r="14" fill="#16a34a"/><circle cx="530" cy="176" r="12" fill="#22c55e"/><circle cx="522" cy="164" r="11" fill="#4ade80"/>
+            <ellipse cx="164" cy="196" rx="22" ry="12" fill="#15803d" opacity="0.22"/>
+            <circle cx="156" cy="182" r="14" fill="#16a34a"/><circle cx="170" cy="186" r="12" fill="#22c55e"/><circle cx="162" cy="174" r="11" fill="#4ade80"/>
+            <ellipse cx="424" cy="164" rx="18" ry="10" fill="#15803d" opacity="0.2"/>
+            <circle cx="418" cy="154" r="11" fill="#16a34a"/><circle cx="430" cy="156" r="10" fill="#22c55e"/>
           </g>
 
-          <!-- 3D Asphalt Driveway with Curbs -->
-          <polygon points="44,244 592,192 636,228 112,286" fill="url(#asphaltGrad)" stroke="#0f172a" stroke-width="1.6"/>
-          <polygon points="44,244 592,192 592,188 44,240" fill="#cbd5e1"/>
-          <line x1="82" y1="262" x2="604" y2="210" stroke="#f8fafc" stroke-width="2.5" stroke-dasharray="16 12" opacity="0.75"/>
-          <text x="108" y="299" fill="#334155" font-size="9.5" font-weight="800" font-family="sans-serif">OUTSIDE ROAD</text>
-          <text x="524" y="274" fill="#14532d" font-size="9.5" font-weight="800" font-family="sans-serif">INSIDE COMPOUND</text>
+          <!-- Clean Paved Home Driveway (No Highway Road Lines) -->
+          <polygon points="44,244 592,192 636,228 112,286" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.5"/>
+          <polygon points="56,245 586,196 624,226 116,280" fill="#e2e8f0"/>
+          <!-- Subtle Paving Stone Lines -->
+          <line x1="168" y1="234" x2="212" y2="270" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="258" y1="226" x2="302" y2="262" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="438" y1="210" x2="482" y2="244" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="518" y1="202" x2="562" y2="235" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="108" y="299" fill="#334155" font-size="9.5" font-weight="800" font-family="sans-serif">OUTSIDE GATE</text>
+          <text x="524" y="274" fill="#14532d" font-size="9.5" font-weight="800" font-family="sans-serif">HOME GARAGE</text>
 
           <!-- Far Gate Post (3D) -->
           <g>
@@ -1076,11 +1093,11 @@ ${monthlyKwh.toFixed(1)} kWh/mo · ${readings.powerBill.textContent}`;
             <text x="0" y="-42" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="700" font-family="sans-serif">Drag Car →</text>
           </g>
 
-          <!-- Clean Floating Telemetry Pill (Top Right) -->
-          <rect x="494" y="18" width="166" height="80" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
-          <text x="577" y="38" text-anchor="middle" fill="#64748b" font-size="8.5" font-weight="800" font-family="sans-serif">HC-SR04 ULTRASONIC</text>
-          <text id="gateDistText" x="577" y="64" text-anchor="middle" fill="${tel.isOpen ? '#059669' : '#0f172a'}" font-size="19" font-weight="800" font-family="monospace">${tel.distCm} cm</text>
-          <text id="gateStateSub" x="577" y="84" text-anchor="middle" fill="${tel.isOpen ? '#059669' : '#64748b'}" font-size="9" font-weight="700" font-family="monospace">MG995: ${tel.isOpen ? '90° OPEN' : '0° CLOSED'}</text>
+          <!-- Clean Floating Telemetry Pill (Top Left, Clear of House) -->
+          <rect x="20" y="18" width="166" height="80" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+          <text x="103" y="38" text-anchor="middle" fill="#64748b" font-size="8.5" font-weight="800" font-family="sans-serif">HC-SR04 ULTRASONIC</text>
+          <text id="gateDistText" x="103" y="64" text-anchor="middle" fill="${tel.isOpen ? '#059669' : '#0f172a'}" font-size="19" font-weight="800" font-family="monospace">${tel.distCm} cm</text>
+          <text id="gateStateSub" x="103" y="84" text-anchor="middle" fill="${tel.isOpen ? '#059669' : '#64748b'}" font-size="9" font-weight="700" font-family="monospace">MG995: ${tel.isOpen ? '90° OPEN' : '0° CLOSED'}</text>
         </svg>
       `;
 
