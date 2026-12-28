@@ -103,6 +103,49 @@
     return x >= 182 && x <= 475 && y >= 130 && y <= 295;
   }
 
+  // Lightweight Web Audio API piezo buzzer (works on iOS Safari, Android Chrome, and Desktop)
+  let audioCtx = null;
+  let alarmInterval = null;
+
+  function playTone(freq, durationMs, type = 'square', volume = 0.12) {
+    try {
+      const AudioContextCls = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextCls) return;
+      if (!audioCtx) audioCtx = new AudioContextCls();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + durationMs / 1000);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + durationMs / 1000);
+    } catch {}
+  }
+
+  function startBuzzerAlarm() {
+    stopBuzzerAlarm();
+    let count = 0;
+    const pulse = () => {
+      playTone(2400, 180, 'square', 0.14);
+      setTimeout(() => playTone(1900, 180, 'square', 0.14), 220);
+      count++;
+      if (count >= 6) stopBuzzerAlarm();
+    };
+    pulse();
+    alarmInterval = setInterval(pulse, 560);
+  }
+
+  function stopBuzzerAlarm() {
+    if (alarmInterval) {
+      clearInterval(alarmInterval);
+      alarmInterval = null;
+    }
+  }
+
   function calcNEABill(watts) {
     // Approximate monthly kWh assuming ~6 hrs/day equivalent load & Nepal NEA slab (~Rs. 9.5/unit + base Rs. 100)
     const monthlyKwh = (watts / 1000) * 6 * 30;
@@ -381,13 +424,19 @@
             <text x="317" y="191" text-anchor="middle" fill="#2563eb" font-size="7.5" font-weight="700" font-family="sans-serif">Drop Card Here</text>
           </g>
 
-          <!-- SG90 Bolt + Red/Green LEDs + Buzzer -->
-          <rect x="272" y="208" width="90" height="62" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
-          <circle id="doorRedLed" cx="292" cy="228" r="8" fill="${lockedOut ? '#ef4444' : '#fecaca'}" class="${lockedOut ? 'alarm-pulse' : ''}"/>
-          <circle id="doorGreenLed" cx="317" cy="228" r="8" fill="${open ? '#22c55e' : '#dcfce7'}"/>
-          <circle cx="342" cy="228" r="8" fill="${lockedOut ? '#0f172a' : '#cbd5e1'}" class="${lockedOut ? 'alarm-pulse' : ''}"/>
-          <rect id="sg90Bolt" x="288" y="246" width="58" height="12" rx="4" fill="#f59e0b" class="bolt-move" style="transform:translateX(${open ? '-14px' : '0px'})"/>
-          <text id="sg90Label" x="317" y="266" text-anchor="middle" fill="#64748b" font-size="7.5" font-family="monospace">SG90 ${open ? '90°' : '0°'}</text>
+          <!-- SG90 Bolt + Red/Green LEDs + Labeled 5V Piezo Buzzer -->
+          <rect x="272" y="206" width="90" height="70" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+          <circle id="doorRedLed" cx="288" cy="224" r="7" fill="${lockedOut ? '#ef4444' : '#fecaca'}" class="${lockedOut ? 'alarm-pulse' : ''}"/>
+          <circle id="doorGreenLed" cx="308" cy="224" r="7" fill="${open ? '#22c55e' : '#dcfce7'}"/>
+          <!-- Piezo Buzzer with Sound Waves when 3-fail Alarm is Active -->
+          <g class="${lockedOut ? 'alarm-pulse' : ''}">
+            <circle cx="340" cy="224" r="12" fill="${lockedOut ? '#dc2626' : '#0f172a'}" stroke="${lockedOut ? '#fca5a5' : '#475569'}" stroke-width="2"/>
+            <circle cx="340" cy="224" r="4" fill="#e2e8f0"/>
+            ${lockedOut ? '<path d="M354,216 Q360,224 354,232 M358,212 Q366,224 358,236" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/>' : ''}
+          </g>
+          <text x="340" y="245" text-anchor="middle" fill="${lockedOut ? '#dc2626' : '#64748b'}" font-size="6.8" font-weight="800" font-family="sans-serif">${lockedOut ? 'BEEPING!' : 'BUZZER'}</text>
+          <rect id="sg90Bolt" x="282" y="252" width="54" height="10" rx="4" fill="#f59e0b" class="bolt-move" style="transform:translateX(${open ? '-12px' : '0px'})"/>
+          <text id="sg90Label" x="317" y="272" text-anchor="middle" fill="#64748b" font-size="7.5" font-family="monospace">SG90 ${open ? '90°' : '0°'}</text>
 
           <!-- RIGHT SIDE: MOBILE APP PHONE + DRAGGABLE RFID CARD -->
           <g transform="translate(508, 34)">
@@ -438,8 +487,11 @@
           if (key === '*') {
             simState.doorPinInput = '';
             simState.doorMsg = 'ENTER PIN: 1234';
+            playTone(600, 50, 'sine', 0.06);
           } else if (key === '#') {
             if (simState.doorPinInput === '1234') {
+              stopBuzzerAlarm();
+              playTone(1200, 120, 'sine', 0.09);
               simState.doorFails = 0;
               simState.doorUnlocked = true;
               simState.doorMsg = 'PIN ACCEPTED!';
@@ -449,13 +501,18 @@
               simState.doorFails = Math.min(3, simState.doorFails + 1);
               simState.doorMsg = simState.doorFails >= 3 ? 'LOCKED! ALERT' : `WRONG (${simState.doorFails}/3)`;
               simState.doorMethod = `Wrong PIN #${simState.doorFails}`;
+              if (simState.doorFails >= 3) startBuzzerAlarm();
+              else playTone(420, 160, 'square', 0.1);
             }
             simState.doorPinInput = '';
           } else if (simState.doorPinInput.length < 4) {
+            playTone(880, 45, 'sine', 0.05);
             simState.doorPinInput += key;
             simState.doorMsg = 'PIN: ' + '*'.repeat(simState.doorPinInput.length);
             if (simState.doorPinInput.length === 4) {
               if (simState.doorPinInput === '1234') {
+                stopBuzzerAlarm();
+                playTone(1200, 120, 'sine', 0.09);
                 simState.doorFails = 0;
                 simState.doorUnlocked = true;
                 simState.doorMsg = 'ACCESS GRANTED';
@@ -465,6 +522,8 @@
                 simState.doorFails = Math.min(3, simState.doorFails + 1);
                 simState.doorMsg = simState.doorFails >= 3 ? 'LOCKED! ALERT' : `WRONG (${simState.doorFails}/3)`;
                 simState.doorMethod = `Wrong PIN #${simState.doorFails}`;
+                if (simState.doorFails >= 3) startBuzzerAlarm();
+                else playTone(420, 160, 'square', 0.1);
               }
               simState.doorPinInput = '';
             }
@@ -475,6 +534,8 @@
 
       // Phone App Unlock & Lock Buttons
       document.getElementById('phoneDoorUnlockBtn').addEventListener('click', () => {
+        stopBuzzerAlarm();
+        playTone(1200, 120, 'sine', 0.09);
         simState.doorFails = 0;
         simState.doorUnlocked = true;
         simState.doorPinInput = '';
@@ -484,6 +545,7 @@
       });
 
       document.getElementById('phoneDoorLockBtn').addEventListener('click', () => {
+        stopBuzzerAlarm();
         simState.doorFails = 0;
         simState.doorUnlocked = false;
         simState.doorPinInput = '';
@@ -555,6 +617,8 @@
         const onReader = (x >= 260 && x <= 376 && y >= 112 && y <= 212);
         if (onReader && !wasOnReader) {
           wasOnReader = true;
+          stopBuzzerAlarm();
+          playTone(1350, 100, 'sine', 0.09);
           simState.doorFails = 0;
           simState.doorUnlocked = true;
           simState.doorPinInput = '';
@@ -584,6 +648,8 @@
         <button type="button" class="sim-btn" id="simDoorResetBtn">Lock &amp; Reset</button>
       `;
       document.getElementById('simDoorAppBtn').onclick = () => {
+        stopBuzzerAlarm();
+        playTone(1200, 120, 'sine', 0.09);
         simState.doorFails = 0; simState.doorUnlocked = true; simState.doorMsg = 'APP UNLOCKED!'; simState.doorMethod = 'Mobile App Unlock'; renderSimulation();
       };
       document.getElementById('simDoorFailBtn').onclick = () => {
@@ -591,9 +657,12 @@
         simState.doorFails = Math.min(3, simState.doorFails + 1);
         simState.doorMsg = simState.doorFails >= 3 ? 'LOCKED! ALERT' : `WRONG (${simState.doorFails}/3)`;
         simState.doorMethod = `Wrong PIN #${simState.doorFails}`;
+        if (simState.doorFails >= 3) startBuzzerAlarm();
+        else playTone(420, 160, 'square', 0.1);
         renderSimulation();
       };
       document.getElementById('simDoorResetBtn').onclick = () => {
+        stopBuzzerAlarm();
         simState.doorFails = 0; simState.doorUnlocked = false; simState.doorPinInput = ''; simState.doorMsg = 'ENTER PIN: 1234'; simState.doorMethod = 'Locked & Reset'; simState.rfidCardX = 446; simState.rfidCardY = 246; renderSimulation();
       };
       if (lockedOut) {
