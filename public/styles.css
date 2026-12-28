@@ -930,6 +930,40 @@ input:focus, select:focus {
   width: 100%;
   height: auto;
   display: block;
+  cursor: pointer;
+}
+
+.final-sub-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.final-sub-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.final-sub-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.final-sub-pill.active {
+  background: var(--text);
+  border-color: var(--text);
+  color: #fff;
 }
 
 .bp-member-tabs {

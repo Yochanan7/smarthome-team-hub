@@ -24,7 +24,58 @@
   const deadlinesView = document.getElementById('deadlinesView');
   const bpMemberTabs = document.getElementById('bpMemberTabs');
   const bpContent = document.getElementById('bpContent');
-  const finalModelCard = document.getElementById('finalModelCard');
+  const finalModelTitle = document.getElementById('finalModelTitle');
+  const finalModelImg = document.getElementById('finalModelImg');
+  const finalModelSubTabs = document.getElementById('finalModelSubTabs');
+  const finalModelZoomBtn = document.getElementById('finalModelZoomBtn');
+
+  const REAL_MODELS = {
+    all: {
+      title: 'Complete 5-Subsystem Smart Home Tabletop Build',
+      img: '/images/final-model.svg',
+      note: 'Complete 5-subsystem tabletop exhibition build'
+    },
+    john: {
+      title: 'Smart Lighting & Fan — Real-Life Room Model',
+      img: '/images/model-lighting.svg',
+      note: 'John Limbu • PIR Sensor + 5V Relay + LED & Mini Fan'
+    },
+    kristina: {
+      title: 'Smart Door Security — Real-Life Entrance Model',
+      img: '/images/model-door.svg',
+      note: 'Kristina Baskota • 4x4 Keypad + RFID + LCD + ESP32-CAM + SG90'
+    },
+    babin: {
+      title: 'Automated Vehicle Gate — Real-Life Driveway Model',
+      img: '/images/model-gate.svg',
+      note: 'Babin Maden • HC-SR04 + MG995 Gate Arm + IR Exit Safety'
+    },
+    manita: {
+      title: 'Electricity Monitoring — Real-Life Power Box Model',
+      img: '/images/model-power.svg',
+      note: 'Manita Dhakal • Insulated ZMPT101B + ACS712 + NEA Bill'
+    },
+    yujal: {
+      title: 'Fire & Smoke Detection — Real-Life Kitchen Model',
+      img: '/images/model-fire.svg',
+      note: 'Yujal Poudel • Ceiling MQ-2 + Buzzer + LEDs + 9V Backup'
+    }
+  };
+  let activeRealModel = 'all';
+
+  function setRealModel(key) {
+    activeRealModel = REAL_MODELS[key] ? key : 'all';
+    const m = REAL_MODELS[activeRealModel];
+    finalModelTitle.textContent = m.title;
+    finalModelImg.src = m.img;
+    finalModelSubTabs.querySelectorAll('.final-sub-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.model === activeRealModel);
+    });
+    if (activeRealModel !== 'all' && BLUEPRINTS[activeRealModel]) {
+      activeBlueprintId = activeRealModel;
+      renderBlueprint();
+    }
+  }
 
   const nextDeadlineTitle = document.getElementById('nextDeadlineTitle');
   const nextDeadlineWeight = document.getElementById('nextDeadlineWeight');
@@ -988,13 +1039,23 @@
   navBlueprint.addEventListener('click', () => setView('blueprint'));
   navDeadlines.addEventListener('click', () => setView('deadlines'));
 
-  finalModelCard.addEventListener('click', () => {
-    photoModalTitle.textContent = 'Final Smart Home Prototype Model';
-    photoModalImg.src = '/images/final-model.svg';
-    photoModalNote.textContent = 'Complete 5-subsystem tabletop exhibition build';
+  finalModelSubTabs.querySelectorAll('.final-sub-pill').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      setRealModel(btn.dataset.model);
+    });
+  });
+
+  function openFinalModelZoom() {
+    const m = REAL_MODELS[activeRealModel] || REAL_MODELS.all;
+    photoModalTitle.textContent = m.title;
+    photoModalImg.src = m.img;
+    photoModalNote.textContent = m.note;
     photoModalPrice.textContent = '';
     photoModal.classList.remove('hidden');
-  });
+  }
+  finalModelImg.addEventListener('click', openFinalModelZoom);
+  finalModelZoomBtn.addEventListener('click', openFinalModelZoom);
 
   closeEditDeadlineBtn.addEventListener('click', () => editDeadlineModal.classList.add('hidden'));
   editDeadlineModal.addEventListener('click', e => {

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 340">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#eef2f7"/></linearGradient>
+    <radialGradient id="glowY" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fef08a" stop-opacity="0.95"/><stop offset="100%" stop-color="#fef08a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowR" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fca5a5" stop-opacity="0.8"/><stop offset="100%" stop-color="#fca5a5" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="680" height="340" fill="url(#bg)"/>
+  
+    <!-- Room Cutaway -->
+    <polygon points="150,245 340,165 530,245 340,320" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+    <polygon points="150,245 340,165 340,58 150,138" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+    <polygon points="340,165 530,245 530,138 340,58" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5"/>
+    <!-- Warm Lamp Glow -->
+    <circle cx="385" cy="175" r="78" fill="url(#glowY)"/>
+    <!-- Ceiling LED Bulb -->
+    <line x1="385" y1="88" x2="385" y2="128" stroke="#475569" stroke-width="2.5"/>
+    <circle cx="385" cy="142" r="16" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
+    <text x="385" y="146" text-anchor="middle" fill="#854d0e" font-size="9" font-weight="700" font-family="sans-serif">LED</text>
+    <!-- Mini 5V Fan -->
+    <rect x="442" y="168" width="44" height="44" rx="7" fill="#1e293b" stroke="#0f172a" stroke-width="1.5"/>
+    <circle cx="464" cy="190" r="15" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="7 4"/>
+    <text x="464" y="226" text-anchor="middle" fill="#334155" font-size="10" font-weight="700" font-family="sans-serif">Mini 5V Fan</text>
+    <!-- HC-SR501 PIR on Left Wall -->
+    <rect x="224" y="140" width="32" height="28" rx="4" fill="#15803d" stroke="#14532d" stroke-width="1.5"/>
+    <circle cx="240" cy="154" r="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <path d="M256,154 L330,210 M256,154 L305,235 M256,154 L348,190" stroke="#22c55e" stroke-width="1.3" stroke-dasharray="4 3"/>
+    <text x="240" y="182" text-anchor="middle" fill="#166534" font-size="10" font-weight="700" font-family="sans-serif">PIR Sensor</text>
+    <!-- Side Breadboard + ESP32 + Relay -->
+    <rect x="556" y="156" width="102" height="122" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+    <rect x="572" y="170" width="70" height="32" rx="5" fill="#111827"/>
+    <text x="607" y="190" text-anchor="middle" fill="#fff" font-size="10" font-weight="700" font-family="monospace">ESP32</text>
+    <rect x="572" y="216" width="70" height="44" rx="5" fill="#2563eb"/>
+    <text x="607" y="242" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700" font-family="sans-serif">5V RELAY</text>
+    <path d="M556,186 L530,186" stroke="#22c55e" stroke-width="2"/>
+    <path d="M556,238 L486,204" stroke="#f59e0b" stroke-width="2"/>
+  
+  <rect x="18" y="16" width="250" height="44" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
+  <text x="32" y="35" fill="#111827" font-size="12" font-weight="700" font-family="sans-serif">1. Smart Lighting & Fan Model</text>
+  <text x="32" y="50" fill="#64748b" font-size="10" font-family="sans-serif">John Limbu • Room Cutaway Prototype</text>
+</svg>
