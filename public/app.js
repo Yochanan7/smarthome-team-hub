@@ -241,57 +241,23 @@
       ]
     },
     kristina: {
-      title: 'Smart Door Security Prototype',
+      title: 'ESP32 Smart Door Access & Security System',
       owner: 'Kristina Baskota',
       scale: 'DRAWING NO: ESP32-SD-002',
-      summary: 'Front door panel holds 4x4 Keypad, RFID reader, 16x2 I2C LCD, and ESP32-CAM; SG90 servo drives the sliding deadbolt latch on the inside.',
+      image: '/images/bp-kristina.jpg',
+      summary: '4x4 Matrix Keypad, RFID-RC522 reader, I2C 16x2 LCD, ESP32-CAM, SG90 door lock servo, and Red/Green LEDs + piezo buzzer with 3-fail lockout alert.',
       pins: [
-        ['RFID MFRC522 (SPI)', 'SDA 5 · SCK 18 · MOSI 23 · MISO 19'],
+        ['RFID-RC522 (SPI 3.3V)', 'SDA 5 · SCK 18 · MOSI 23 · MISO 19'],
         ['16x2 LCD (I2C)', 'SDA 21 · SCL 22'],
-        ['SG90 Door Lock Servo', 'GPIO 14'],
-        ['4x4 Keypad / ESP32-CAM', 'GPIO Matrix + Wi-Fi Stream']
+        ['4x4 Matrix Keypad', 'GPIO 15 · 2 · 4 · 12 / Row-Col Bus'],
+        ['SG90 Door Lock Servo', 'PWM GPIO 13 · VCC 5V · GND']
       ],
       steps: [
-        'Cut a hinged prototype front door panel and mount the 4x4 Keypad, RFID reader, and 16x2 LCD on the outside.',
-        'Mount ESP32-CAM above the door frame angled at visitor face height.',
-        'Fix the SG90 Servo inside the door with a sliding bolt latch.',
-        'Code logic: Valid PIN, RFID UID, or Face Match → Servo opens 90° for 5s; 3 wrong tries → Lockout + Phone Alert.'
-      ],
-      svg: cadFrame('ESP32 SMART DOOR SECURITY SYSTEM', 'PIN + RFID + FACE LOCK', 'ESP32-SD-002', `
-        <!-- RFID Module -->
-        <rect x="218" y="42" width="128" height="72" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
-        <text x="282" y="34" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="sans-serif">RFID MFRC522</text>
-        <rect x="234" y="56" width="44" height="44" fill="none" stroke="#93c5fd" stroke-width="1.2" stroke-dasharray="3 2"/>
-        <text x="310" y="76" text-anchor="middle" fill="#bfdbfe" font-size="8.5" font-family="monospace">SPI BUS</text>
-        <text x="310" y="90" text-anchor="middle" fill="#bfdbfe" font-size="8" font-family="monospace">3.3V</text>
-        <!-- 4x4 Keypad + LCD -->
-        <rect x="218" y="148" width="128" height="86" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
-        <text x="282" y="140" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="sans-serif">16x2 LCD + 4x4 KEYPAD</text>
-        <rect x="230" y="158" width="104" height="24" fill="none" stroke="#93c5fd" stroke-width="1.2"/>
-        <text x="282" y="174" text-anchor="middle" fill="#dbeafe" font-size="8.5" font-family="monospace">ENTER PIN: ****</text>
-        <text x="282" y="210" text-anchor="middle" fill="#bfdbfe" font-size="8.5" font-family="monospace">I2C: SDA 21 / SCL 22</text>
-        <!-- SG90 Servo Lock -->
-        <rect x="424" y="56" width="166" height="84" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
-        <text x="507" y="46" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="sans-serif">SG90 DOOR LOCK SERVO</text>
-        <rect x="444" y="74" width="54" height="48" rx="3" fill="none" stroke="#93c5fd" stroke-width="1.3"/>
-        <circle cx="534" cy="98" r="16" fill="none" stroke="#f59e0b" stroke-width="1.8"/>
-        <line x1="534" y1="98" x2="574" y2="98" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
-        <text x="546" y="128" text-anchor="middle" fill="#fcd34d" font-size="8" font-family="monospace">LATCH BOLT</text>
-        <!-- ESP32-CAM -->
-        <rect x="424" y="174" width="166" height="72" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
-        <text x="507" y="166" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="sans-serif">ESP32-CAM (OV2640)</text>
-        <circle cx="468" cy="210" r="18" fill="none" stroke="#bfdbfe" stroke-width="1.5"/>
-        <circle cx="468" cy="210" r="8" fill="none" stroke="#ffffff" stroke-width="1.4"/>
-        <text x="536" y="206" text-anchor="middle" fill="#bfdbfe" font-size="8.5" font-family="monospace">FACE AUTH</text>
-        <text x="536" y="220" text-anchor="middle" fill="#93c5fd" font-size="8" font-family="monospace">WI-FI LINK</text>
-        <!-- Color-coded wires -->
-        <path d="M130 110 H176 V64 H218" fill="none" stroke="#ef4444" stroke-width="2.2"/>
-        <path d="M130 126 H168 V84 H218" fill="none" stroke="#facc15" stroke-width="2.2"/>
-        <path d="M130 174 H218" fill="none" stroke="#22c55e" stroke-width="2.2"/>
-        <path d="M130 190 H190 V106 H424" fill="none" stroke="#f97316" stroke-width="2.2"/>
-        <path d="M346 210 H424" fill="none" stroke="#60a5fa" stroke-width="1.8" stroke-dasharray="5 4"/>
-        <text x="178" y="252" fill="#f97316" font-size="8.5" font-family="monospace">GPIO 14 -> SERVO PWM</text>
-      `)
+        'Wire RFID-RC522 to ESP32 SPI pins (powered strictly by 3.3V) and 16x2 LCD to I2C (SDA 21, SCL 22).',
+        'Connect the 4x4 Matrix Keypad row/column bus and ESP32-CAM module for PIN + facial recognition.',
+        'Connect SG90 door lock servo signal to PWM GPIO 13 (5V & GND) and wire Red/Green LEDs + piezo buzzer.',
+        'Program 3-fail automatic lockout that triggers the alarm and sends a phone notification.'
+      ]
     },
     babin: {
       title: 'Automated Vehicle Gate Prototype',
