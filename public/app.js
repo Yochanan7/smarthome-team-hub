@@ -1,10 +1,10 @@
 (() => {
   let appState = null;
   let currentVersion = null;
-  let currentView = 'home'; // 'home' | 'member' | 'blueprint'
-  let activeMemberId = null;
+  let currentView = localStorage.getItem('smarthome_view') || 'blueprint'; // 'blueprint' | 'home' | 'member' | 'deadlines'
+  let activeMemberId = localStorage.getItem('smarthome_member_id') || null;
   let activeMemberMode = 'buy'; // 'tasks' | 'buy'
-  let activeBlueprintId = localStorage.getItem('smarthome_user_id') || 'john';
+  let activeBlueprintId = localStorage.getItem('smarthome_bp_id') || localStorage.getItem('smarthome_user_id') || 'john';
   let myUserId = localStorage.getItem('smarthome_user_id') || '';
 
   // DOM elements
@@ -1445,6 +1445,7 @@
     bpMemberTabs.querySelectorAll('.bp-tab').forEach(btn => {
       btn.addEventListener('click', () => {
         activeBlueprintId = btn.dataset.bpId;
+        localStorage.setItem('smarthome_bp_id', activeBlueprintId);
         renderBlueprint();
       });
     });
@@ -1575,7 +1576,11 @@
 
   function setView(view, memberId = null) {
     currentView = view;
-    if (memberId) activeMemberId = memberId;
+    if (memberId) {
+      activeMemberId = memberId;
+      localStorage.setItem('smarthome_member_id', memberId);
+    }
+    localStorage.setItem('smarthome_view', view);
 
     homeView.classList.toggle('hidden', view !== 'home');
     memberView.classList.toggle('hidden', view !== 'member');
@@ -1585,7 +1590,7 @@
     navHome.classList.toggle('active', view === 'home' || view === 'member');
     navBlueprint.classList.toggle('active', view === 'blueprint');
     navDeadlines.classList.toggle('active', view === 'deadlines');
-    backBtn.classList.toggle('hidden', view === 'home');
+    backBtn.classList.toggle('hidden', view !== 'member');
 
     if (view === 'home') {
       headerTitle.textContent = appState ? appState.projectTitle : 'Smart Home IoT';
@@ -1597,9 +1602,11 @@
         headerSubtitle.textContent = m.subsystem;
       }
     } else if (view === 'blueprint') {
-      if (myUserId && BLUEPRINTS[myUserId]) activeBlueprintId = myUserId;
+      if (!activeBlueprintId || !BLUEPRINTS[activeBlueprintId]) {
+        activeBlueprintId = myUserId && BLUEPRINTS[myUserId] ? myUserId : 'john';
+      }
       headerTitle.textContent = 'Prototype Blueprint';
-      headerSubtitle.textContent = 'Model & wiring before making';
+      headerSubtitle.textContent = 'Simulation · Wiring · Equipment';
     } else if (view === 'deadlines') {
       headerTitle.textContent = 'Deadlines';
       headerSubtitle.textContent = 'Milestones & due dates';
@@ -2021,6 +2028,15 @@
       if (!localStorage.getItem('smarthome_user_id')) {
         openIdentityModal();
       }
+      const savedView = localStorage.getItem('smarthome_view') || 'blueprint';
+      if (savedView === 'member' && activeMemberId && appState.members.some(m => m.id === activeMemberId)) {
+        setView('member', activeMemberId);
+      } else if (['blueprint', 'home', 'deadlines'].includes(savedView)) {
+        setView(savedView);
+      } else {
+        setView('blueprint');
+      }
+      return;
     }
     renderAll();
   }
