@@ -1004,7 +1004,7 @@
     accEquipBadge.textContent = formatNPR(equipSubtotal);
 
     bpBlueprintSlot.innerHTML = `
-      <div id="bpCanvasCard" class="bp-canvas-card" title="Tap to zoom blueprint">
+      <div id="bpCanvasCard" class="bp-canvas-card">
         <div class="bp-canvas-label">
           <span>${escapeHtml(bp.scale)}</span>
           <span class="bp-zoom-hint">Tap to zoom</span>
@@ -1091,7 +1091,7 @@
       myUserId = me.id;
     }
     identityAvatar.textContent = me.initials;
-    identityAvatar.style.background = '#111827';
+    identityAvatar.style.background = me.color || '#2563eb';
     identityName.textContent = me.shortName;
   }
 
@@ -1193,7 +1193,7 @@
       const boughtCount = m.items.filter(i => i.bought).length;
       return `
         <button class="member-card" data-member-id="${m.id}">
-          <div class="avatar-circle">${m.initials}</div>
+          <div class="avatar-circle" style="background:${m.color}18;color:${m.color};border-color:${m.color}44;">${m.initials}</div>
           <div class="member-info">
             <div class="member-name">${escapeHtml(m.name)}</div>
             <div class="member-subsystem">${escapeHtml(m.subsystem)}</div>
