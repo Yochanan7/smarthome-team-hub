@@ -2520,6 +2520,33 @@
     }
   };
 
+  const COMPONENT_INFO = {
+    esp1: { name: 'ESP32 #1 DevKit (Indoor Hub)', price: 'Rs. 850', owner: 'John · Kristina · Yujal', pins: 'Wi-Fi Core · 30/38-pin', work: 'Main indoor brain with built-in Wi-Fi. Reads PIR motion, RFID/Keypad, and MQ-2 smoke sensor, then controls Bulb, Fan, Door Servo, LCD, and Fire Alarm — and syncs live with the Mobile App.' },
+    esp2: { name: 'ESP32 #2 DevKit (Gate & Power Hub)', price: 'Rs. 850', owner: 'Babin · Manita', pins: 'Wi-Fi Core · ADC1 + PWM', work: 'Outdoor & power brain with built-in Wi-Fi. Measures approaching car distance, lifts the MG995 gate, reads live AC Voltage & Current, calculates NEA monthly bills, and trips the safety relay on overload.' },
+    pir: { name: 'PIR Motion Sensor (HC-SR501)', price: 'Rs. 250', owner: 'John — Smart Lighting', pins: 'OUT → GPIO 13 · 5V / GND', work: 'Detects human body heat (infrared) when someone enters the room and sends a HIGH signal to ESP32 to automatically turn the LED Bulb ON.' },
+    relay4: { name: '4-Channel 5V Relay Module', price: 'Rs. 420', owner: 'John — Smart Lighting', pins: 'IN1 → IO 26 · IN2 → IO 27 · 5V / GND', work: 'Electrically isolated switch board. ESP32 uses tiny 3.3V signals to safely switch CH1 (5V LED Bulb) and CH2 (5V Mini Fan) ON and OFF independently.' },
+    bulb: { name: '5V LED Bulb (Prototype Load)', price: 'Rs. 150', owner: 'John — Smart Lighting', pins: 'Relay CH1 COM / NO → 5V', work: 'Room lighting load. Turns ON automatically when PIR detects motion, auto-OFF after inactivity, and can also be manually toggled from the Mobile App.' },
+    fan: { name: 'Mini 5V DC Fan', price: 'Rs. 200', owner: 'John — Smart Lighting', pins: 'Relay CH2 COM / NO → 5V', work: 'Room ventilation fan. Controlled strictly from the Mobile App (never auto-runs on PIR motion) so users can toggle cooling whenever needed.' },
+    mq2: { name: 'MQ-2 Smoke & LPG Gas Sensor', price: 'Rs. 350', owner: 'Yujal — Fire Detection', pins: 'AO → GPIO 36 (ADC) · 5V / GND', work: 'Mounted on the kitchen ceiling. Continuously measures smoke & LPG gas concentration (PPM) and triggers the fire emergency when levels pass the safe threshold.' },
+    bat9v: { name: '9V Backup Battery + Clip', price: 'Rs. 150', owner: 'Yujal — Fire Detection', pins: 'Fail-Safe Backup Power', work: 'Keeps the Fire & Smoke alarm powered even if main household electricity fails during a fire emergency.' },
+    rfid: { name: 'RFID-RC522 Card Reader', price: 'Rs. 320', owner: 'Kristina — Smart Door', pins: 'SPI: 5, 18, 19, 23 · 3.3V ONLY!', work: 'Scans authorized RFID key cards/fobs wirelessly to unlock the Smart Door instantly and auto-lock when the card is removed.' },
+    lcd: { name: '16x2 I2C LCD Display', price: 'Rs. 450', owner: 'Kristina — Smart Door', pins: 'I2C: SDA 21 · SCL 22 · 5V / GND', work: 'Displays real-time door prompts and security messages at the entrance (e.g. "SCAN RFID / PIN", "ACCESS GRANTED", or "LOCKOUT ALARM!").' },
+    keypad: { name: '4x4 Matrix Keypad', price: 'Rs. 200', owner: 'Kristina — Smart Door', pins: 'I2C PCF8574 / GPIO Bus', work: 'Lets residents unlock the door by entering a 4-digit PIN (1234). After 3 wrong PIN attempts, it locks out and sounds the alarm buzzer.' },
+    sg90: { name: 'SG90 Door Lock Servo Motor', price: 'Rs. 280', owner: 'Kristina — Smart Door', pins: 'PWM → GPIO 15 · 5V 2A + GND', work: 'Physical door latch actuator. Rotates 90° to unlock the door on valid RFID/PIN/App command or Fire Emergency, and returns to 0° to lock.' },
+    buzzer: { name: 'Active 5V Piezo Buzzer', price: 'Rs. 120', owner: 'Yujal (Fire) & Kristina (Door)', pins: 'Signal → GPIO 16 · GND', work: 'Produces a loud audible alarm beep whenever Yujal’s MQ-2 detects smoke/gas OR when Kristina’s Smart Door gets 3 wrong PIN attempts.' },
+    leds: { name: 'Red / Green Status LEDs + 220Ω', price: 'Rs. 150', owner: 'Yujal — Fire Detection', pins: 'Red IO 17 · Green IO 4 + 220Ω', work: 'Visual safety indicators: Green LED stays ON in normal safe air; Red LED flashes rapidly during a fire or gas leak.' },
+    hcsr04: { name: 'HC-SR04 Ultrasonic Sensor', price: 'Rs. 220', owner: 'Babin — Automated Gate', pins: 'TRIG IO 12 · ECHO IO 14 · 5V / GND', work: 'Measures exact distance (in cm) to an approaching vehicle on the driveway. When a car comes within 15 cm, ESP32 #2 opens the gate.' },
+    ir: { name: 'IR Obstacle / Exit Sensor', price: 'Rs. 150', owner: 'Babin — Automated Gate', pins: 'OUT → GPIO 33 · 3.3V/5V / GND', work: 'Safety sensor placed just past the gate. Detects when the vehicle has safely cleared the boom barrier before auto-closing the gate.' },
+    mg995: { name: 'MG995 High-Torque Gate Servo', price: 'Rs. 550', owner: 'Babin — Automated Gate', pins: 'PWM → GPIO 25 · 5V 2A + GND', work: 'Heavy-duty metal-gear servo that physically lifts and lowers the red/white compound boom gate arm smoothly between 0° (Closed) and 90° (Open).' },
+    psu5v: { name: '5V 2A External Power Adapter', price: 'Rs. 350', owner: 'Babin — Shared Servo Power', pins: 'Direct to Servos + Common GND', work: 'Supplies dedicated high current for the MG995 & SG90 servos so the ESP32 never resets (browns out) when motors move. Must share GND with ESP32.' },
+    zmpt: { name: 'ZMPT101B AC Voltage Sensor', price: 'Rs. 450', owner: 'Manita — Electricity Monitor', pins: 'OUT → GPIO 34 (ADC1) · 5V / GND', work: 'Safely steps down and measures live AC mains RMS voltage (~228V) so ESP32 #2 can monitor grid stability and compute real power (P = V × I).' },
+    acs712: { name: 'ACS712 20A Current Sensor', price: 'Rs. 400', owner: 'Manita — Electricity Monitor', pins: 'OUT → GPIO 35 (ADC1) · 5V / GND', work: 'Wired in series with home appliances. Measures live current draw (Amps) using Hall-effect sensing to calculate Watts, kWh, and NEA monthly bill estimates.' },
+    relay1: { name: '1-Channel 5V Safety Cutoff Relay', price: 'Rs. 150', owner: 'Manita — Electricity Monitor', pins: 'IN → GPIO 32 · 5V / GND', work: 'Automatic overload protector. Instantly cuts power to the appliance circuit if total load exceeds the 1800W safety limit and alerts the user’s phone.' },
+    acbox: { name: 'Insulated AC Test Load Box', price: 'Rs. 180', owner: 'Manita — Electricity Monitor', pins: 'Terminal Blocks + AC Wires', work: 'Closed acrylic/plastic safety enclosure housing the terminal blocks and AC wiring so nobody can accidentally touch live wires during demos.' }
+  };
+
+  let selectedWiringComp = 'esp1';
+
   function buildAllCombinedWokwiSvg(filter = 'all') {
     const dim = ids => (filter === 'all' || ids.includes(filter) ? 1 : 0.14);
     const totalStr = appState
@@ -2578,16 +2605,17 @@
           <path d="M560,180 H646 V126 H692" stroke="#2563eb" opacity="${dim(['hub1','kristina'])}"/>
           <!-- Kristina 16x2 I2C LCD + Keypad -> I2C 21/22 -->
           <path d="M560,204 H660 V222 H692" stroke="#7c3aed" opacity="${dim(['hub1','kristina'])}"/>
+          <path d="M660,204 V180 H914 V162" stroke="#7c3aed" opacity="${dim(['hub1','kristina'])}"/>
           <!-- Kristina SG90 Servo -> IO 15 -->
           <path d="M560,250 H646 V324 H692" stroke="#f97316" opacity="${dim(['hub1','kristina'])}"/>
-          <!-- Yujal Buzzer (IO 16) + Red Fire LED (IO 17) + Green Safe LED (IO 4) -->
-          <path d="M560,294 H632 V360 H856" stroke="#dc2626" opacity="${dim(['hub1','yujal'])}"/>
+          <!-- Yujal & Kristina Buzzer (IO 16) + Red Fire LED (IO 17) + Green Safe LED (IO 4) -->
+          <path d="M560,294 H632 V360 H856" stroke="#dc2626" opacity="${dim(['hub1','kristina','yujal'])}"/>
           <path d="M560,310 H620 V382 H936 V330" stroke="#f97316" opacity="${dim(['hub1','yujal'])}"/>
           <path d="M560,326 H608 V394 H948 V352" stroke="#16a34a" opacity="${dim(['hub1','yujal'])}"/>
         </g>
 
         <!-- JOHN: Realistic PIR HC-SR501 -->
-        <g transform="translate(54, 92)" opacity="${dim(['hub1','john'])}" filter="url(#pcbShadow)">
+        <g data-comp="pir" class="w-click" transform="translate(54, 92)" opacity="${dim(['hub1','john'])}" filter="url(#pcbShadow)">
           <rect x="0" y="0" width="84" height="72" rx="5" fill="#1e3a6e" stroke="#172554" stroke-width="1.2"/>
           <rect x="11" y="8" width="62" height="50" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
           <circle cx="42" cy="33" r="22" fill="#ffffff" stroke="#cbd5e1"/>
@@ -2595,20 +2623,24 @@
           <line x1="30" y1="72" x2="30" y2="82" stroke="#9ca3af" stroke-width="2.2"/><line x1="44" y1="72" x2="44" y2="82" stroke="#9ca3af" stroke-width="2.2"/><line x1="58" y1="72" x2="58" y2="82" stroke="#9ca3af" stroke-width="2.2"/>
         </g>
         <!-- JOHN: Red 4-CH Relay + Bulb & Fan LEDs (clean spacing, zero overlap) -->
-        <g opacity="${dim(['hub1','john'])}">
+        <g data-comp="relay4" class="w-click" opacity="${dim(['hub1','john'])}">
           ${wokwiRelay(186, 114, 'BULB + FAN', true)}
+        </g>
+        <g data-comp="bulb" class="w-click" opacity="${dim(['hub1','john'])}">
           ${wokwiLed(368, 86, '#facc15', '#fde047', '')}
           <text x="380" y="148" text-anchor="middle" fill="#854d0e" font-size="9.5" font-weight="800" font-family="sans-serif">5V BULB</text>
+        </g>
+        <g data-comp="fan" class="w-click" opacity="${dim(['hub1','john'])}">
           ${wokwiLed(368, 178, '#22d3ee', '#67e8f9', '')}
           <text x="380" y="240" text-anchor="middle" fill="#0e7490" font-size="9.5" font-weight="800" font-family="sans-serif">5V FAN</text>
         </g>
         <!-- YUJAL: MQ-2 Smoke/LPG + 9V Backup Battery -->
-        <g transform="translate(54, 294)" opacity="${dim(['hub1','yujal'])}" filter="url(#pcbShadow)">
+        <g data-comp="mq2" class="w-click" transform="translate(54, 294)" opacity="${dim(['hub1','yujal'])}" filter="url(#pcbShadow)">
           <rect x="0" y="0" width="96" height="72" rx="5" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="1.2"/>
           <circle cx="48" cy="36" r="24" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
           <text x="48" y="40" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="800" font-family="monospace">MQ-2</text>
         </g>
-        <g transform="translate(194, 298)" opacity="${dim(['hub1','yujal'])}" filter="url(#pcbShadow)">
+        <g data-comp="bat9v" class="w-click" transform="translate(194, 298)" opacity="${dim(['hub1','yujal'])}" filter="url(#pcbShadow)">
           <rect x="0" y="6" width="76" height="68" rx="5" fill="#18181b" stroke="#3f3f46" stroke-width="1.2"/>
           <rect x="0" y="6" width="76" height="22" rx="4" fill="#d97706"/>
           <text x="38" y="21" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800" font-family="sans-serif">9V BACKUP</text>
@@ -2616,42 +2648,44 @@
         </g>
 
         <!-- HUB #1: Realistic ESP32 DevKit -->
-        <g opacity="${dim(['hub1','john','kristina','yujal'])}">
+        <g data-comp="esp1" class="w-click" opacity="${dim(['hub1','john','kristina','yujal'])}">
           ${wokwiEsp32(460, 146, [[5, 'IO 26', '#16a34a'], [6, 'IO 27', '#2563eb'], [9, 'IO 13', '#eab308'], [13, 'IO 36', '#dc2626']], [[3, 'SPI', '#2563eb'], [5, 'I2C', '#7c3aed'], [9, 'IO 15', '#f97316'], [13, 'IO 16', '#dc2626']])}
         </g>
 
         <!-- KRISTINA: RFID-RC522 + 16x2 I2C LCD + 4x4 Keypad + SG90 Servo -->
-        <g transform="translate(692, 92)" opacity="${dim(['hub1','kristina'])}" filter="url(#pcbShadow)">
+        <g data-comp="rfid" class="w-click" transform="translate(692, 92)" opacity="${dim(['hub1','kristina'])}" filter="url(#pcbShadow)">
           <rect x="0" y="0" width="106" height="70" rx="5" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="1.2"/>
           <rect x="13" y="10" width="80" height="38" rx="3" fill="none" stroke="#bfdbfe" stroke-width="1.5"/>
           <text x="53" y="33" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">RFID-RC522</text>
           <text x="53" y="61" text-anchor="middle" fill="#fde047" font-size="7.8" font-weight="700" font-family="monospace">3.3V SPI ONLY</text>
         </g>
-        <g transform="translate(822, 92)" opacity="${dim(['hub1','kristina'])}" filter="url(#pcbShadow)">
+        <g data-comp="lcd" class="w-click" transform="translate(822, 92)" opacity="${dim(['hub1','kristina'])}" filter="url(#pcbShadow)">
           <rect x="0" y="0" width="184" height="70" rx="5" fill="#15803d" stroke="#14532d" stroke-width="1.2"/>
           <rect x="11" y="11" width="162" height="48" rx="3" fill="#1d4ed8" stroke="#0f172a" stroke-width="1.8"/>
           <text x="92" y="32" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700" font-family="monospace">16x2 I2C LCD</text>
           <text x="92" y="48" text-anchor="middle" fill="#bae6fd" font-size="8.5" font-weight="700" font-family="monospace">SDA 21 · SCL 22</text>
         </g>
-        <g transform="translate(692, 198)" opacity="${dim(['hub1','kristina'])}" filter="url(#pcbShadow)">
+        <g data-comp="keypad" class="w-click" transform="translate(692, 200)" opacity="${dim(['hub1','kristina'])}" filter="url(#pcbShadow)">
           <rect x="0" y="0" width="106" height="50" rx="5" fill="#18181b" stroke="#52525b" stroke-width="1.2"/>
           <text x="53" y="21" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">4x4 KEYPAD</text>
           <text x="53" y="38" text-anchor="middle" fill="#a78bfa" font-size="8" font-weight="700" font-family="monospace">PIN 1234</text>
         </g>
-        <g transform="translate(692, 298)" opacity="${dim(['hub1','kristina'])}" filter="url(#pcbShadow)">
+        <g data-comp="sg90" class="w-click" transform="translate(692, 304)" opacity="${dim(['hub1','kristina'])}" filter="url(#pcbShadow)">
           <rect x="0" y="6" width="104" height="46" rx="5" fill="#2563eb" stroke="#1d4ed8" stroke-width="1.2"/>
           <text x="52" y="33" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800" font-family="sans-serif">SG90 SERVO</text>
           <rect x="92" y="23" width="46" height="12" rx="6" fill="#f8fafc" stroke="#94a3b8"/>
         </g>
-        <!-- YUJAL: 5V Loud Buzzer + Red/Green LEDs -->
-        <g transform="translate(856, 304)" opacity="${dim(['hub1','yujal'])}" filter="url(#pcbShadow)">
+        <!-- YUJAL & KRISTINA: 5V Loud Buzzer + Red/Green LEDs -->
+        <g data-comp="buzzer" class="w-click" transform="translate(856, 304)" opacity="${dim(['hub1','kristina','yujal'])}" filter="url(#pcbShadow)">
           <circle cx="28" cy="28" r="25" fill="#18181b" stroke="#ef4444" stroke-width="2.5"/>
           <circle cx="28" cy="28" r="7" fill="#e2e8f0"/>
           <text x="28" y="14" text-anchor="middle" fill="#ef4444" font-size="9" font-weight="800" font-family="monospace">+</text>
-          <circle cx="80" cy="18" r="9" fill="#ef4444" stroke="#7f1d1d"/>
-          <circle cx="80" cy="40" r="9" fill="#22c55e" stroke="#14532d"/>
-          <text x="110" y="22" fill="#991b1b" font-size="8.5" font-weight="800" font-family="monospace">IO17</text>
-          <text x="110" y="44" fill="#166534" font-size="8.5" font-weight="800" font-family="monospace">IO4</text>
+        </g>
+        <g data-comp="leds" class="w-click" transform="translate(920, 304)" opacity="${dim(['hub1','yujal'])}" filter="url(#pcbShadow)">
+          <circle cx="16" cy="18" r="9" fill="#ef4444" stroke="#7f1d1d"/>
+          <circle cx="16" cy="40" r="9" fill="#22c55e" stroke="#14532d"/>
+          <text x="46" y="22" fill="#991b1b" font-size="8.5" font-weight="800" font-family="monospace">IO17</text>
+          <text x="46" y="44" fill="#166534" font-size="8.5" font-weight="800" font-family="monospace">IO4</text>
         </g>
 
         <!-- Hub #1 Clean Price Callout Badges -->
@@ -2665,12 +2699,15 @@
         <g opacity="${dim(['hub1','kristina'])}">
           ${wokwiPartBadge(745, 62, 'RFID-RC522', 'Rs. 320')}
           ${wokwiPartBadge(914, 62, '16x2 I2C LCD', 'Rs. 450')}
-          ${wokwiPartBadge(745, 270, 'SG90 Lock Servo', 'Rs. 280')}
+          ${wokwiPartBadge(745, 174, '4x4 Keypad', 'Rs. 200')}
+          ${wokwiPartBadge(745, 276, 'SG90 Lock Servo', 'Rs. 280')}
+        </g>
+        <g opacity="${dim(['hub1','kristina','yujal'])}">
+          ${wokwiPartBadge(884, 274, '5V Buzzer', 'Rs. 120')}
         </g>
         <g opacity="${dim(['hub1','yujal'])}">
           ${wokwiPartBadge(102, 266, 'MQ-2 Smoke/LPG', 'Rs. 350')}
           ${wokwiPartBadge(234, 378, '9V Battery + Clip', 'Rs. 150')}
-          ${wokwiPartBadge(878, 274, '5V Buzzer', 'Rs. 120')}
           ${wokwiPartBadge(952, 248, 'LEDs + 220Ω', 'Rs. 150')}
         </g>
       </g>
@@ -2701,51 +2738,51 @@
         </g>
 
         <!-- BABIN: HC-SR04 + IR Exit + MG995 Servo + 5V 2A Brick -->
-        <g transform="translate(52, 86)" opacity="${dim(['hub2','babin'])}" filter="url(#pcbShadow)">
+        <g data-comp="hcsr04" class="w-click" transform="translate(52, 86)" opacity="${dim(['hub2','babin'])}" filter="url(#pcbShadow)">
           <rect x="0" y="0" width="122" height="62" rx="5" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="1.2"/>
           <circle cx="32" cy="31" r="20" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
           <circle cx="90" cy="31" r="20" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
         </g>
-        <g transform="translate(52, 200)" opacity="${dim(['hub2','babin'])}" filter="url(#pcbShadow)">
+        <g data-comp="ir" class="w-click" transform="translate(52, 200)" opacity="${dim(['hub2','babin'])}" filter="url(#pcbShadow)">
           <rect x="0" y="0" width="104" height="56" rx="5" fill="#0369a1" stroke="#0c4a6e" stroke-width="1.2"/>
           <circle cx="18" cy="18" r="5.5" fill="#f8fafc"/><circle cx="18" cy="38" r="5.5" fill="#18181b"/>
           <text x="62" y="32" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800" font-family="monospace">IR EXIT</text>
         </g>
-        <g transform="translate(216, 122)" opacity="${dim(['hub2','babin'])}" filter="url(#pcbShadow)">
+        <g data-comp="mg995" class="w-click" transform="translate(216, 122)" opacity="${dim(['hub2','babin'])}" filter="url(#pcbShadow)">
           <rect x="0" y="10" width="114" height="72" rx="6" fill="#18181b" stroke="#3f3f46" stroke-width="1.4"/>
           <text x="57" y="48" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" font-family="sans-serif">MG995 SERVO</text>
           <line x1="98" y1="28" x2="196" y2="6" stroke="#dc2626" stroke-width="9" stroke-linecap="round"/>
           <line x1="98" y1="28" x2="196" y2="6" stroke="#ffffff" stroke-width="9" stroke-dasharray="11 11" stroke-linecap="round"/>
           <circle cx="98" cy="28" r="7" fill="#eab308"/>
         </g>
-        <g transform="translate(216, 260)" opacity="${dim(['hub2','babin'])}" filter="url(#pcbShadow)">
+        <g data-comp="psu5v" class="w-click" transform="translate(216, 260)" opacity="${dim(['hub2','babin'])}" filter="url(#pcbShadow)">
           <rect x="0" y="0" width="160" height="60" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1.4"/>
           <text x="80" y="28" text-anchor="middle" fill="#4ade80" font-size="11" font-weight="800" font-family="monospace">5V 2A ADAPTER</text>
           <text x="80" y="46" text-anchor="middle" fill="#cbd5e1" font-size="8.2" font-weight="700" font-family="sans-serif">Servo Power + Common GND</text>
         </g>
 
         <!-- HUB #2: Realistic ESP32 DevKit -->
-        <g opacity="${dim(['hub2','babin','manita'])}">
+        <g data-comp="esp2" class="w-click" opacity="${dim(['hub2','babin','manita'])}">
           ${wokwiEsp32(460, 88, [[2, 'IO12/14', '#eab308'], [7, 'IO 33', '#16a34a'], [11, 'IO 25', '#f97316']], [[2, 'IO 34', '#eab308'], [8, 'IO 35', '#0d9488'], [12, 'IO 32', '#dc2626']])}
         </g>
 
         <!-- MANITA: ZMPT101B + ACS712 20A + 1-CH Relay + Insulated AC Box -->
-        <g transform="translate(694, 86)" opacity="${dim(['hub2','manita'])}" filter="url(#pcbShadow)">
+        <g data-comp="zmpt" class="w-click" transform="translate(694, 86)" opacity="${dim(['hub2','manita'])}" filter="url(#pcbShadow)">
           <rect x="0" y="0" width="116" height="68" rx="5" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="1.2"/>
           <rect x="12" y="10" width="36" height="36" rx="3" fill="#0284c7" stroke="#bae6fd"/>
           <rect x="62" y="14" width="22" height="22" rx="2" fill="#2563eb" stroke="#93c5fd"/><circle cx="73" cy="25" r="4.5" fill="#eab308"/>
           <text x="58" y="60" text-anchor="middle" fill="#ffffff" font-size="8.8" font-weight="800" font-family="monospace">ZMPT101B AC</text>
         </g>
-        <g transform="translate(694, 212)" opacity="${dim(['hub2','manita'])}" filter="url(#pcbShadow)">
+        <g data-comp="acs712" class="w-click" transform="translate(694, 212)" opacity="${dim(['hub2','manita'])}" filter="url(#pcbShadow)">
           <rect x="0" y="0" width="116" height="64" rx="5" fill="#0284c7" stroke="#0369a1" stroke-width="1.2"/>
           <rect x="12" y="12" width="24" height="40" rx="2" fill="#16a34a"/>
           <rect x="52" y="18" width="28" height="22" rx="2" fill="#18181b"/>
           <text x="58" y="56" text-anchor="middle" fill="#ffffff" font-size="8.8" font-weight="800" font-family="monospace">ACS712 20A</text>
         </g>
-        <g opacity="${dim(['hub2','manita'])}">
+        <g data-comp="relay1" class="w-click" opacity="${dim(['hub2','manita'])}">
           ${wokwiRelay(854, 108, 'CUTOFF', true)}
         </g>
-        <g transform="translate(854, 224)" opacity="${dim(['hub2','manita'])}" filter="url(#pcbShadow)">
+        <g data-comp="acbox" class="w-click" transform="translate(854, 224)" opacity="${dim(['hub2','manita'])}" filter="url(#pcbShadow)">
           <rect x="0" y="0" width="148" height="78" rx="7" fill="#ffffff" stroke="#f59e0b" stroke-width="2"/>
           <rect x="10" y="10" width="128" height="34" rx="4" fill="#0f172a"/>
           <text x="74" y="31" text-anchor="middle" fill="#4ade80" font-size="10.5" font-weight="800" font-family="monospace">228V · NEA BILL</text>
@@ -4255,12 +4292,17 @@
       return r.m === f;
     });
 
+    const info = COMPONENT_INFO[selectedWiringComp] || COMPONENT_INFO.esp1;
+
     wiringRoot.innerHTML = `
       <div class="m3d-card">
         <div class="m3d-card-head">
           <div>
             <h3>Master Microprocessor Wiring Diagram</h3>
-            <p class="m3d-sub">Every connection from ESP32 #1 &amp; ESP32 #2 to all 5 subsystems · Tap diagram to zoom</p>
+            <p class="m3d-sub">Click any hardware component on the board to see what it is &amp; its main work</p>
+          </div>
+          <div class="m3d-toggles">
+            <button type="button" id="masterWiringZoomBtn" class="m3d-chip active">Zoom Full Screen</button>
           </div>
         </div>
         <div class="m3d-filter-row">
@@ -4273,7 +4315,22 @@
           <button type="button" class="m3d-filter-pill ${f === 'manita' ? 'active' : ''}" data-wf="manita">Manita</button>
           <button type="button" class="m3d-filter-pill ${f === 'yujal' ? 'active' : ''}" data-wf="yujal">Yujal</button>
         </div>
-        <div id="masterWiringCanvas" class="m3d-stage" style="cursor:zoom-in;">${masterSvg}</div>
+        <div id="masterWiringCanvas" class="m3d-stage">${masterSvg}</div>
+
+        <!-- Interactive Component Info Inspector -->
+        <div id="wiringCompInfoCard" class="w-info-card">
+          <div class="w-info-top">
+            <div>
+              <span class="w-info-owner">${escapeHtml(info.owner)}</span>
+              <h4 class="w-info-title">${escapeHtml(info.name)}</h4>
+            </div>
+            <div class="w-info-badges">
+              <span class="w-info-pin">${escapeHtml(info.pins)}</span>
+              <span class="m3d-group-total">${escapeHtml(info.price)}</span>
+            </div>
+          </div>
+          <p class="w-info-work"><strong>Main Work:</strong> ${escapeHtml(info.work)}</p>
+        </div>
       </div>
 
       <div class="m3d-card">
@@ -4325,14 +4382,47 @@
       });
     });
 
-    const zoomBox = document.getElementById('masterWiringCanvas');
-    if (zoomBox) {
-      zoomBox.addEventListener('click', () => {
+    const zoomBtn = document.getElementById('masterWiringZoomBtn');
+    if (zoomBtn) {
+      zoomBtn.addEventListener('click', () => {
         photoModalTitle.textContent = 'Master ESP32 Wiring Diagram (All 5 Subsystems)';
         photoModalImg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(masterSvg);
         photoModalNote.textContent = 'Pinch or zoom to inspect exact ESP32 #1 & #2 GPIO pins and power rails.';
         photoModalPrice.textContent = '2-ESP32 Hub';
         photoModal.classList.remove('hidden');
+      });
+    }
+
+    const wiringCanvas = document.getElementById('masterWiringCanvas');
+    if (wiringCanvas) {
+      wiringCanvas.querySelectorAll('[data-comp]').forEach(el => {
+        el.addEventListener('click', e => {
+          e.stopPropagation();
+          const key = el.getAttribute('data-comp');
+          if (!COMPONENT_INFO[key]) return;
+          selectedWiringComp = key;
+          const inf = COMPONENT_INFO[key];
+          const card = document.getElementById('wiringCompInfoCard');
+          if (card) {
+            card.innerHTML = `
+              <div class="w-info-top">
+                <div>
+                  <span class="w-info-owner">${escapeHtml(inf.owner)}</span>
+                  <h4 class="w-info-title">${escapeHtml(inf.name)}</h4>
+                </div>
+                <div class="w-info-badges">
+                  <span class="w-info-pin">${escapeHtml(inf.pins)}</span>
+                  <span class="m3d-group-total">${escapeHtml(inf.price)}</span>
+                </div>
+              </div>
+              <p class="w-info-work"><strong>Main Work:</strong> ${escapeHtml(inf.work)}</p>
+            `;
+            card.classList.remove('w-info-flash');
+            void card.offsetWidth;
+            card.classList.add('w-info-flash');
+          }
+          playTone(1250, 55, 'sine', 0.06);
+        });
       });
     }
   }

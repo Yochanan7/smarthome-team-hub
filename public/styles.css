@@ -2792,3 +2792,80 @@ input:focus, select:focus {
     font-size: 0.64rem;
   }
 }
+
+/* Interactive Clickable Hardware Component Inspector */
+.w-click {
+  cursor: pointer;
+  transition: filter 0.14s ease;
+}
+
+.w-click:hover {
+  filter: brightness(1.08) drop-shadow(0 0 6px rgba(37, 99, 235, 0.45));
+}
+
+.w-info-card {
+  padding: 14px 18px;
+  background: #f8fafc;
+  border-top: 2px solid #bfdbfe;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.w-info-flash {
+  animation: wInfoFlash 0.45s ease;
+}
+
+@keyframes wInfoFlash {
+  0% { background: #dbeafe; }
+  100% { background: #f8fafc; }
+}
+
+.w-info-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.w-info-owner {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #2563eb;
+}
+
+.w-info-title {
+  margin: 2px 0 0;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.w-info-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.w-info-pin {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: monospace;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.w-info-work {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: #1e293b;
+}
