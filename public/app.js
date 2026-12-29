@@ -2562,8 +2562,9 @@
 
     bpEquipSlot.innerHTML = `
       ${items.map(item => `
-        <div class="bp-equip-row">
+        <div class="bp-equip-row ${item.bought ? 'bought' : ''}">
           <div class="bp-equip-left">
+            <input type="checkbox" class="checkbox bp-equip-check" data-item-id="${item.id}" ${item.bought ? 'checked' : ''} title="Mark as bought" />
             <button type="button" class="item-thumb-btn bp-equip-thumb" data-item-id="${item.id}" title="Tap to view photo">
               <img src="${getItemImageUrl(item)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.onerror=null;this.src='/images/default.svg';" />
             </button>
@@ -2572,14 +2573,54 @@
               ${item.note ? `<div class="row-note">${escapeHtml(item.note)}</div>` : ''}
             </div>
           </div>
-          <div class="bp-equip-price">${formatNPR(item.price)}</div>
+          <button type="button" class="bp-equip-price bp-equip-edit-btn" data-item-id="${item.id}" title="Tap to edit price or delete">${formatNPR(item.price)}</button>
         </div>
       `).join('')}
       <div class="bp-equip-total">
         <span>Subsystem Total (${items.length} items)</span>
         <span>${formatNPR(equipSubtotal)}</span>
       </div>
+      <form id="bpAddEquipForm" class="bp-add-form">
+        <input type="text" id="bpNewItemName" class="input bp-add-name" placeholder="Add equipment for ${escapeHtml(bp.owner.split(' ')[0])}..." required />
+        <input type="number" id="bpNewItemPrice" class="input bp-add-price" inputmode="numeric" min="0" step="10" placeholder="Rs." required />
+        <button type="submit" class="btn-primary bp-add-btn">+ Add</button>
+      </form>
     `;
+
+    bpEquipSlot.querySelectorAll('.bp-equip-check').forEach(chk => {
+      chk.addEventListener('change', async () => {
+        await api(`/api/members/${activeBlueprintId}/items/${chk.dataset.itemId}`, 'PATCH', { bought: chk.checked });
+        showSavedToast(chk.checked ? 'Marked bought & synced' : 'Updated & synced');
+      });
+    });
+
+    bpEquipSlot.querySelectorAll('.bp-equip-edit-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = items.find(i => i.id === btn.dataset.itemId);
+        if (!item) return;
+        editingItemContext = { memberId: activeBlueprintId, itemId: item.id };
+        editItemName.value = item.name;
+        editItemPrice.value = item.price;
+        editItemModal.classList.remove('hidden');
+        setTimeout(() => editItemPrice.focus(), 60);
+      });
+    });
+
+    const bpAddEquipForm = document.getElementById('bpAddEquipForm');
+    if (bpAddEquipForm) {
+      bpAddEquipForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        const nameEl = document.getElementById('bpNewItemName');
+        const priceEl = document.getElementById('bpNewItemPrice');
+        const name = nameEl ? nameEl.value.trim() : '';
+        const price = priceEl ? Number(priceEl.value) : NaN;
+        if (!name || Number.isNaN(price) || price < 0) return;
+        nameEl.value = '';
+        priceEl.value = '';
+        await api(`/api/members/${activeBlueprintId}/items`, 'POST', { name, price: Math.round(price) });
+        showSavedToast('Saved & synced to all 5 devices');
+      });
+    }
 
     bpEquipSlot.querySelectorAll('.bp-equip-thumb').forEach(btn => {
       btn.addEventListener('click', () => {
