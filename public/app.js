@@ -2570,16 +2570,20 @@
           <path d="M300,170 H424 V222 H462" stroke="#2563eb" opacity="${dim(['hub1','john'])}"/>
           <path d="M300,136 H344 V116 H368" stroke="#f97316" opacity="${dim(['hub1','john'])}"/>
           <path d="M300,148 H354 V212 H368" stroke="#06b6d4" opacity="${dim(['hub1','john'])}"/>
-          <!-- Yujal MQ-2 -> IO 36 -->
+          <!-- Yujal MQ-2 -> IO 36 + 9V Backup -> 5V/VIN -->
           <path d="M150,334 H432 V298 H462" stroke="#eab308" opacity="${dim(['hub1','yujal'])}"/>
+          <path d="M270,336 H444 V358 H462" stroke="#dc2626" opacity="${dim(['hub1','yujal'])}"/>
+          <path d="M270,350 H436 V372 H462" stroke="#111827" opacity="${dim(['hub1','yujal'])}"/>
           <!-- Kristina RFID -> SPI (3.3V) -->
           <path d="M560,180 H646 V126 H692" stroke="#2563eb" opacity="${dim(['hub1','kristina'])}"/>
           <!-- Kristina 16x2 I2C LCD + Keypad -> I2C 21/22 -->
           <path d="M560,204 H660 V222 H692" stroke="#7c3aed" opacity="${dim(['hub1','kristina'])}"/>
           <!-- Kristina SG90 Servo -> IO 15 -->
           <path d="M560,250 H646 V324 H692" stroke="#f97316" opacity="${dim(['hub1','kristina'])}"/>
-          <!-- Yujal Buzzer + LEDs -> IO 16/17/4 -->
-          <path d="M560,294 H632 V364 H856" stroke="#dc2626" opacity="${dim(['hub1','yujal'])}"/>
+          <!-- Yujal Buzzer (IO 16) + Red Fire LED (IO 17) + Green Safe LED (IO 4) -->
+          <path d="M560,294 H632 V360 H856" stroke="#dc2626" opacity="${dim(['hub1','yujal'])}"/>
+          <path d="M560,310 H620 V382 H936 V330" stroke="#f97316" opacity="${dim(['hub1','yujal'])}"/>
+          <path d="M560,326 H608 V394 H948 V352" stroke="#16a34a" opacity="${dim(['hub1','yujal'])}"/>
         </g>
 
         <!-- JOHN: Realistic PIR HC-SR501 -->
@@ -2651,10 +2655,12 @@
         </g>
 
         <!-- Hub #1 Clean Price Callout Badges -->
+        <g opacity="${dim(['hub1','john','kristina','yujal'])}">
+          ${wokwiPartBadge(511, 114, 'ESP32 #1 Indoor', 'Rs. 850')}
+        </g>
         <g opacity="${dim(['hub1','john'])}">
           ${wokwiPartBadge(96, 62, '1× PIR HC-SR501', 'Rs. 250')}
           ${wokwiPartBadge(243, 84, '1× 4-CH Relay', 'Rs. 420')}
-          ${wokwiPartBadge(511, 114, 'ESP32 #1 Indoor', 'Rs. 850')}
         </g>
         <g opacity="${dim(['hub1','kristina'])}">
           ${wokwiPartBadge(745, 62, 'RFID-RC522', 'Rs. 320')}
@@ -2663,7 +2669,9 @@
         </g>
         <g opacity="${dim(['hub1','yujal'])}">
           ${wokwiPartBadge(102, 266, 'MQ-2 Smoke/LPG', 'Rs. 350')}
-          ${wokwiPartBadge(920, 270, 'Buzzer + LEDs', 'Rs. 270')}
+          ${wokwiPartBadge(234, 378, '9V Battery + Clip', 'Rs. 150')}
+          ${wokwiPartBadge(878, 274, '5V Buzzer', 'Rs. 120')}
+          ${wokwiPartBadge(952, 248, 'LEDs + 220Ω', 'Rs. 150')}
         </g>
       </g>
     ` : '';
@@ -2745,12 +2753,14 @@
         </g>
 
         <!-- Hub #2 Price Callout Badges -->
+        <g opacity="${dim(['hub2','babin','manita'])}">
+          ${wokwiPartBadge(511, 56, 'ESP32 #2 Gate/Power', 'Rs. 850')}
+        </g>
         <g opacity="${dim(['hub2','babin'])}">
           ${wokwiPartBadge(113, 56, 'HC-SR04 Ultrasonic', 'Rs. 220')}
           ${wokwiPartBadge(104, 172, 'IR Exit Sensor', 'Rs. 150')}
           ${wokwiPartBadge(274, 96, 'MG995 Gate Servo', 'Rs. 550')}
           ${wokwiPartBadge(296, 330, '5V 2A Adapter', 'Rs. 350')}
-          ${wokwiPartBadge(511, 56, 'ESP32 #2 Gate/Power', 'Rs. 850')}
         </g>
         <g opacity="${dim(['hub2','manita'])}">
           ${wokwiPartBadge(752, 56, 'ZMPT101B Sensor', 'Rs. 450')}
