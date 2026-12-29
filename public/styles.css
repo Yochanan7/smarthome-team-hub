@@ -2421,6 +2421,35 @@ input:focus, select:focus {
   transform: translateY(-1px);
 }
 
+.bp-equip-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.bp-equip-del-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.bp-equip-del-btn:hover {
+  background: #fee2e2;
+  transform: scale(1.06);
+}
+
 .bp-add-form {
   display: flex;
   gap: 8px;

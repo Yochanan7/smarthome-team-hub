@@ -2609,7 +2609,10 @@
               ${item.note ? `<div class="row-note">${escapeHtml(item.note)}</div>` : ''}
             </div>
           </div>
-          <button type="button" class="bp-equip-price bp-equip-edit-btn" data-item-id="${item.id}" title="Tap to edit price or delete">${formatNPR(item.price)}</button>
+          <div class="bp-equip-right">
+            <button type="button" class="bp-equip-price bp-equip-edit-btn" data-item-id="${item.id}" title="Tap to edit name or price">${formatNPR(item.price)}</button>
+            <button type="button" class="bp-equip-del-btn" data-item-id="${item.id}" title="Remove item" aria-label="Remove item">×</button>
+          </div>
         </div>
       `).join('')}
       <div class="bp-equip-total">
@@ -2639,6 +2642,13 @@
         editItemPrice.value = item.price;
         editItemModal.classList.remove('hidden');
         setTimeout(() => editItemPrice.focus(), 60);
+      });
+    });
+
+    bpEquipSlot.querySelectorAll('.bp-equip-del-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        await api(`/api/members/${activeBlueprintId}/items/${btn.dataset.itemId}`, 'DELETE');
+        showSavedToast('Item removed & synced to all 5 devices');
       });
     });
 
@@ -3428,7 +3438,10 @@
                       ${item.note ? `<div class="row-note">${escapeHtml(item.note)}</div>` : ''}
                     </div>
                   </div>
-                  <button type="button" class="bp-equip-price bp-equip-edit-btn m3d-edit-btn" data-member-id="${m.id}" data-item-id="${item.id}">${formatNPR(item.price)}</button>
+                  <div class="bp-equip-right">
+                    <button type="button" class="bp-equip-price bp-equip-edit-btn m3d-edit-btn" data-member-id="${m.id}" data-item-id="${item.id}" title="Tap to edit name or price">${formatNPR(item.price)}</button>
+                    <button type="button" class="bp-equip-del-btn m3d-del-btn" data-member-id="${m.id}" data-item-id="${item.id}" title="Remove item" aria-label="Remove item">×</button>
+                  </div>
                 </div>
               `).join('')}
             </div>
@@ -3492,6 +3505,13 @@
         editItemPrice.value = item.price;
         editItemModal.classList.remove('hidden');
         setTimeout(() => editItemPrice.focus(), 60);
+      });
+    });
+
+    model3dRoot.querySelectorAll('.m3d-del-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        await api(`/api/members/${btn.dataset.memberId}/items/${btn.dataset.itemId}`, 'DELETE');
+        showSavedToast('Item removed & synced to all 5 devices');
       });
     });
 
