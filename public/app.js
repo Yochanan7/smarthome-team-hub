@@ -464,12 +464,13 @@
   }
 
   function renderSimulation() {
+    const isAllBp = activeBlueprintId === 'all';
     const subKey = REAL_MODELS[activeBlueprintId] ? activeBlueprintId : 'john';
-    const mode = realModelMode === 'sub' ? subKey : 'all';
+    const mode = isAllBp ? 'all' : (realModelMode === 'sub' ? subKey : 'all');
 
-    btnModelSub.textContent = REAL_MODELS[subKey].label;
-    btnModelFull.classList.toggle('active', realModelMode === 'all');
-    btnModelSub.classList.toggle('active', realModelMode === 'sub');
+    btnModelSub.textContent = isAllBp ? 'All 5 Combined' : REAL_MODELS[subKey].label;
+    btnModelFull.classList.toggle('active', mode === 'all');
+    btnModelSub.classList.toggle('active', mode !== 'all');
     accSimSub.textContent = REAL_MODELS[mode].title;
 
     simStatus.className = 'sim-status';
@@ -2517,6 +2518,259 @@
     }
   };
 
+  function buildAllCombinedWokwiSvg(filter = 'all') {
+    const dim = ids => (filter === 'all' || ids.includes(filter) ? 1 : 0.14);
+    const totalStr = appState
+      ? formatNPR(appState.members.reduce((s, m) => s + m.items.reduce((a, i) => a + (Number(i.price) || 0), 0), 0))
+      : 'Rs. 7,000+';
+
+    return `
+      <svg id="masterWiringSvg" viewBox="0 0 1040 700" xmlns="http://www.w3.org/2000/svg" class="m3d-svg">
+        <defs>
+          <linearGradient id="espShield" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#94a3b8"/>
+            <stop offset="50%" stop-color="#64748b"/>
+            <stop offset="100%" stop-color="#475569"/>
+          </linearGradient>
+          <filter id="pcbShadow" x="-12%" y="-12%" width="128%" height="128%">
+            <feDropShadow dx="0" dy="3" stdDeviation="2.8" flood-color="#0f172a" flood-opacity="0.16"/>
+          </filter>
+          <filter id="ledGlow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="2.5" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <!-- Wokwi Matte Workbench Background -->
+        <rect width="1040" height="700" fill="#e5e7eb"/>
+        <!-- Top Header -->
+        <rect x="0" y="0" width="1040" height="42" fill="#ffffff"/>
+        <line x1="0" y1="42" x2="1040" y2="42" stroke="#d1d5db" stroke-width="1"/>
+        <text x="18" y="26" fill="#0f172a" font-size="14" font-weight="800" font-family="sans-serif">All 5 Subsystems Combined — Master Wokwi PCB Hardware Wiring</text>
+        <rect x="758" y="10" width="136" height="22" rx="11" fill="#dcfce7" stroke="#86efac"/>
+        <text x="826" y="25" text-anchor="middle" fill="#15803d" font-size="10" font-weight="800" font-family="monospace">All: ${totalStr}</text>
+        <rect x="902" y="10" width="120" height="22" rx="11" fill="#eff6ff" stroke="#bfdbfe"/>
+        <text x="962" y="25" text-anchor="middle" fill="#1d4ed8" font-size="10" font-weight="700" font-family="monospace">ESP32-ALL-005</text>
+
+        <!-- ===== TOP HALF: ESP32 #1 (INDOOR HUB: JOHN + KRISTINA + YUJAL) ===== -->
+        <rect x="16" y="52" width="1008" height="296" rx="12" fill="#edf0f3" stroke="#cbd5e1" stroke-width="1.2"/>
+        <text x="30" y="71" fill="#1e3a8a" font-size="10" font-weight="800" font-family="sans-serif">HUB #1 — ESP32 INDOOR (John Lighting &amp; Fan + Kristina Smart Door + Yujal Fire Detection)</text>
+
+        <!-- Hub #1 Color-Coded 90° Jumper Wires -->
+        <g fill="none" stroke-width="2.5" stroke-linejoin="round">
+          <!-- John PIR -> IO 13 -->
+          <path d="M96,174 V224 H462" stroke="#eab308" opacity="${dim(['hub1','john'])}"/>
+          <path d="M84,174 V328 H462" stroke="#dc2626" opacity="${dim(['hub1','john'])}"/>
+          <path d="M108,174 V314 H462" stroke="#111827" opacity="${dim(['hub1','john'])}"/>
+          <!-- John Relay CH1/CH2 -> IO 26 & IO 27 + LEDs -->
+          <path d="M294,168 H402 V190 H462" stroke="#16a34a" opacity="${dim(['hub1','john'])}"/>
+          <path d="M294,178 H414 V202 H462" stroke="#2563eb" opacity="${dim(['hub1','john'])}"/>
+          <path d="M294,148 H350 V120 H376" stroke="#f97316" opacity="${dim(['hub1','john'])}"/>
+          <path d="M294,158 H362 V190 H376" stroke="#06b6d4" opacity="${dim(['hub1','john'])}"/>
+          <!-- Yujal MQ-2 -> IO 36 -->
+          <path d="M138,314 H424 V248 H462" stroke="#eab308" opacity="${dim(['hub1','yujal'])}"/>
+          <!-- Kristina RFID -> SPI (3.3V) -->
+          <path d="M560,152 H652 V136 H702" stroke="#2563eb" opacity="${dim(['hub1','kristina'])}"/>
+          <!-- Kristina 16x2 I2C LCD -> SDA 21 / SCL 22 -->
+          <path d="M560,174 H664 V212 H702" stroke="#7c3aed" opacity="${dim(['hub1','kristina'])}"/>
+          <!-- Kristina SG90 Servo -> IO 15 -->
+          <path d="M560,218 H652 V284 H702" stroke="#f97316" opacity="${dim(['hub1','kristina'])}"/>
+          <!-- Yujal Buzzer + LEDs -> IO 16/17/4 -->
+          <path d="M560,254 H638 V304 H880" stroke="#dc2626" opacity="${dim(['hub1','yujal'])}"/>
+        </g>
+
+        <!-- JOHN: Realistic PIR HC-SR501 -->
+        <g transform="translate(56, 98)" opacity="${dim(['hub1','john'])}" filter="url(#pcbShadow)">
+          <rect x="0" y="0" width="76" height="68" rx="4" fill="#1e3a6e" stroke="#172554"/>
+          <rect x="10" y="7" width="56" height="48" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+          <circle cx="38" cy="31" r="20" fill="#ffffff" stroke="#cbd5e1"/>
+          <polygon points="38,14 51,22 51,39 38,47 25,39 25,22" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="0.8"/>
+          <line x1="28" y1="68" x2="28" y2="78" stroke="#9ca3af" stroke-width="2"/><line x1="38" y1="68" x2="38" y2="78" stroke="#9ca3af" stroke-width="2"/><line x1="48" y1="68" x2="48" y2="78" stroke="#9ca3af" stroke-width="2"/>
+        </g>
+        <!-- JOHN: Realistic Red 4-CH Relay + Bulb & Fan LEDs -->
+        <g opacity="${dim(['hub1','john'])}">
+          ${wokwiRelay(182, 128, 'BULB + FAN', true)}
+          ${wokwiLed(376, 96, '#facc15', '#fde047', 'BULB')}
+          ${wokwiLed(376, 162, '#22d3ee', '#67e8f9', '5V FAN')}
+        </g>
+        <!-- YUJAL: Realistic MQ-2 Smoke/LPG PCB -->
+        <g transform="translate(56, 252)" opacity="${dim(['hub1','yujal'])}" filter="url(#pcbShadow)">
+          <rect x="0" y="0" width="90" height="66" rx="4" fill="#1d4ed8" stroke="#1e3a8a"/>
+          <circle cx="45" cy="33" r="22" fill="#cbd5e1" stroke="#475569" stroke-width="1.8"/>
+          <text x="45" y="37" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="800" font-family="monospace">MQ-2</text>
+        </g>
+        <!-- YUJAL: 9V Backup Battery -->
+        <g transform="translate(184, 258)" opacity="${dim(['hub1','yujal'])}" filter="url(#pcbShadow)">
+          <rect x="0" y="6" width="66" height="62" rx="4" fill="#18181b" stroke="#3f3f46"/>
+          <rect x="0" y="6" width="66" height="20" rx="3" fill="#d97706"/>
+          <text x="33" y="20" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">9V BACKUP</text>
+          <text x="33" y="48" text-anchor="middle" fill="#fde047" font-size="7.5" font-weight="700" font-family="monospace">FAIL-SAFE</text>
+        </g>
+
+        <!-- HUB #1: Realistic ESP32 DevKit -->
+        <g opacity="${dim(['hub1','john','kristina','yujal'])}">
+          ${wokwiEsp32(460, 108, [[3, 'IO 26', '#16a34a'], [4, 'IO 27', '#2563eb'], [6, 'IO 13', '#eab308'], [9, 'IO 36', '#dc2626'], [14, '5V', '#dc2626']], [[1, 'SPI', '#2563eb'], [3, 'I2C', '#7c3aed'], [7, 'IO 15', '#f97316'], [10, 'IO 16', '#dc2626']])}
+        </g>
+
+        <!-- KRISTINA: Realistic RFID-RC522 + 16x2 I2C LCD + SG90 Servo -->
+        <g transform="translate(702, 92)" opacity="${dim(['hub1','kristina'])}" filter="url(#pcbShadow)">
+          <rect x="0" y="0" width="96" height="64" rx="4" fill="#1d4ed8" stroke="#1e3a8a"/>
+          <rect x="12" y="10" width="72" height="34" rx="3" fill="none" stroke="#bfdbfe" stroke-width="1.4"/>
+          <text x="48" y="31" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="800" font-family="sans-serif">RFID-RC522</text>
+          <text x="48" y="56" text-anchor="middle" fill="#fde047" font-size="7" font-weight="700" font-family="monospace">3.3V SPI</text>
+        </g>
+        <g transform="translate(822, 92)" opacity="${dim(['hub1','kristina'])}" filter="url(#pcbShadow)">
+          <rect x="0" y="0" width="180" height="64" rx="4" fill="#15803d" stroke="#14532d"/>
+          <rect x="10" y="10" width="160" height="44" rx="3" fill="#1d4ed8" stroke="#0f172a" stroke-width="1.6"/>
+          <text x="90" y="29" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700" font-family="monospace">16x2 I2C LCD</text>
+          <text x="90" y="44" text-anchor="middle" fill="#bae6fd" font-size="8" font-weight="700" font-family="monospace">SDA 21 · SCL 22</text>
+        </g>
+        <g transform="translate(702, 184)" opacity="${dim(['hub1','kristina'])}" filter="url(#pcbShadow)">
+          <rect x="0" y="0" width="96" height="44" rx="4" fill="#18181b" stroke="#52525b"/>
+          <text x="48" y="18" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="800" font-family="sans-serif">4x4 KEYPAD</text>
+          <text x="48" y="34" text-anchor="middle" fill="#a78bfa" font-size="7.5" font-weight="700" font-family="monospace">PIN 1234</text>
+        </g>
+        <g transform="translate(702, 260)" opacity="${dim(['hub1','kristina'])}" filter="url(#pcbShadow)">
+          <rect x="0" y="6" width="96" height="40" rx="4" fill="#2563eb" stroke="#1d4ed8"/>
+          <text x="48" y="30" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">SG90 SERVO</text>
+          <rect x="86" y="20" width="44" height="11" rx="5.5" fill="#f8fafc" stroke="#94a3b8"/>
+        </g>
+        <!-- YUJAL: Realistic 5V Buzzer + Red/Green LEDs -->
+        <g transform="translate(866, 260)" opacity="${dim(['hub1','yujal'])}" filter="url(#pcbShadow)">
+          <circle cx="24" cy="24" r="22" fill="#18181b" stroke="#ef4444" stroke-width="2.2"/>
+          <circle cx="24" cy="24" r="6" fill="#e2e8f0"/>
+          <text x="24" y="12" text-anchor="middle" fill="#ef4444" font-size="8" font-weight="800" font-family="monospace">+</text>
+          <circle cx="72" cy="16" r="8" fill="#ef4444" stroke="#7f1d1d"/>
+          <circle cx="72" cy="36" r="8" fill="#22c55e" stroke="#14532d"/>
+          <text x="100" y="19" fill="#991b1b" font-size="7.5" font-weight="800" font-family="monospace">IO17</text>
+          <text x="100" y="39" fill="#166534" font-size="7.5" font-weight="800" font-family="monospace">IO4</text>
+        </g>
+
+        <!-- Hub #1 Price Callout Badges -->
+        <g opacity="${dim(['hub1','john'])}">
+          ${wokwiPartBadge(94, 76, '1× PIR HC-SR501', 'Rs. 250')}
+          ${wokwiPartBadge(240, 102, '1× 4-CH Relay', 'Rs. 420')}
+          ${wokwiPartBadge(511, 82, 'ESP32 #1 Indoor', 'Rs. 850')}
+        </g>
+        <g opacity="${dim(['hub1','kristina'])}">
+          ${wokwiPartBadge(750, 70, 'RFID-RC522', 'Rs. 320')}
+          ${wokwiPartBadge(912, 70, '16x2 I2C LCD', 'Rs. 450')}
+          ${wokwiPartBadge(750, 236, 'SG90 Servo', 'Rs. 280')}
+        </g>
+        <g opacity="${dim(['hub1','yujal'])}">
+          ${wokwiPartBadge(100, 228, 'MQ-2 Smoke', 'Rs. 350')}
+          ${wokwiPartBadge(920, 236, 'Buzzer + LEDs', 'Rs. 270')}
+        </g>
+
+        <!-- Wi-Fi / Firebase Cloud Sync Bridge -->
+        <line x1="511" y1="334" x2="511" y2="394" stroke="#2563eb" stroke-width="2.6" stroke-dasharray="6 4"/>
+        <rect x="386" y="352" width="250" height="22" rx="11" fill="#dbeafe" stroke="#60a5fa"/>
+        <text x="511" y="367" text-anchor="middle" fill="#1e40af" font-size="9" font-weight="800" font-family="monospace">WI-FI / FIREBASE SYNC + COMMON GND</text>
+
+        <!-- ===== BOTTOM HALF: ESP32 #2 (GATE & POWER HUB: BABIN + MANITA) ===== -->
+        <rect x="16" y="382" width="1008" height="272" rx="12" fill="#edf0f3" stroke="#cbd5e1" stroke-width="1.2"/>
+        <text x="30" y="401" fill="#0f766e" font-size="10" font-weight="800" font-family="sans-serif">HUB #2 — ESP32 GATE &amp; POWER (Babin Automated Vehicle Gate + Manita Electricity Monitor)</text>
+
+        <!-- Hub #2 Wires -->
+        <g fill="none" stroke-width="2.5" stroke-linejoin="round">
+          <path d="M168,466 H462" stroke="#eab308" opacity="${dim(['hub2','babin'])}"/>
+          <path d="M150,554 H410 V506 H462" stroke="#16a34a" opacity="${dim(['hub2','babin'])}"/>
+          <path d="M298,494 H424 V536 H462" stroke="#f97316" opacity="${dim(['hub2','babin'])}"/>
+          <path d="M312,576 V534" stroke="#dc2626" opacity="${dim(['hub2','babin'])}"/>
+          <path d="M560,466 H702" stroke="#eab308" opacity="${dim(['hub2','manita'])}"/>
+          <path d="M560,518 H656 V556 H702" stroke="#0d9488" opacity="${dim(['hub2','manita'])}"/>
+          <path d="M560,554 H640 V496 H854" stroke="#dc2626" opacity="${dim(['hub2','manita'])}"/>
+        </g>
+
+        <!-- BABIN: Realistic HC-SR04 + IR Sensor + MG995 Servo + 5V 2A Brick -->
+        <g transform="translate(56, 434)" opacity="${dim(['hub2','babin'])}" filter="url(#pcbShadow)">
+          <rect x="0" y="0" width="112" height="54" rx="4" fill="#1d4ed8" stroke="#1e3a8a"/>
+          <circle cx="30" cy="27" r="18" fill="#cbd5e1" stroke="#475569" stroke-width="1.8"/>
+          <circle cx="82" cy="27" r="18" fill="#cbd5e1" stroke="#475569" stroke-width="1.8"/>
+        </g>
+        <g transform="translate(56, 528)" opacity="${dim(['hub2','babin'])}" filter="url(#pcbShadow)">
+          <rect x="0" y="0" width="94" height="48" rx="4" fill="#0369a1" stroke="#0c4a6e"/>
+          <circle cx="16" cy="16" r="5" fill="#f8fafc"/><circle cx="16" cy="32" r="5" fill="#18181b"/>
+          <text x="58" y="28" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="800" font-family="monospace">IR EXIT</text>
+        </g>
+        <g transform="translate(216, 444)" opacity="${dim(['hub2','babin'])}" filter="url(#pcbShadow)">
+          <rect x="0" y="10" width="106" height="68" rx="5" fill="#18181b" stroke="#3f3f46"/>
+          <text x="53" y="42" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">MG995 SERVO</text>
+          <line x1="94" y1="26" x2="188" y2="6" stroke="#dc2626" stroke-width="8" stroke-linecap="round"/>
+          <line x1="94" y1="26" x2="188" y2="6" stroke="#ffffff" stroke-width="8" stroke-dasharray="10 10" stroke-linecap="round"/>
+          <circle cx="94" cy="26" r="6" fill="#eab308"/>
+        </g>
+        <g transform="translate(216, 566)" opacity="${dim(['hub2','babin'])}" filter="url(#pcbShadow)">
+          <rect x="0" y="0" width="144" height="52" rx="5" fill="#0f172a" stroke="#334155"/>
+          <text x="72" y="24" text-anchor="middle" fill="#4ade80" font-size="10" font-weight="800" font-family="monospace">5V 2A ADAPTER</text>
+          <text x="72" y="40" text-anchor="middle" fill="#cbd5e1" font-size="7.5" font-weight="700" font-family="sans-serif">Servo Power + Common GND</text>
+        </g>
+
+        <!-- HUB #2: Realistic ESP32 DevKit -->
+        <g opacity="${dim(['hub2','babin','manita'])}">
+          ${wokwiEsp32(460, 412, [[1, 'IO12/14', '#eab308'], [5, 'IO 33', '#16a34a'], [8, 'IO 25', '#f97316']], [[1, 'IO 34', '#eab308'], [6, 'IO 35', '#0d9488'], [9, 'IO 32', '#dc2626']])}
+        </g>
+
+        <!-- MANITA: Realistic ZMPT101B + ACS712 + 1-CH Relay + Load Box -->
+        <g transform="translate(702, 434)" opacity="${dim(['hub2','manita'])}" filter="url(#pcbShadow)">
+          <rect x="0" y="0" width="108" height="62" rx="4" fill="#1d4ed8" stroke="#1e3a8a"/>
+          <rect x="10" y="10" width="34" height="32" rx="3" fill="#0284c7" stroke="#bae6fd"/>
+          <rect x="56" y="14" width="20" height="20" rx="2" fill="#2563eb" stroke="#93c5fd"/><circle cx="66" cy="24" r="4" fill="#eab308"/>
+          <text x="54" y="55" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="800" font-family="monospace">ZMPT101B AC</text>
+        </g>
+        <g transform="translate(702, 526)" opacity="${dim(['hub2','manita'])}" filter="url(#pcbShadow)">
+          <rect x="0" y="0" width="108" height="58" rx="4" fill="#0284c7" stroke="#0369a1"/>
+          <rect x="10" y="10" width="22" height="36" rx="2" fill="#16a34a"/>
+          <rect x="48" y="18" width="24" height="20" rx="2" fill="#18181b"/>
+          <text x="54" y="50" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="800" font-family="monospace">ACS712 20A</text>
+        </g>
+        <g opacity="${dim(['hub2','manita'])}">
+          ${wokwiRelay(854, 456, 'CUTOFF', true)}
+        </g>
+        <g transform="translate(854, 544)" opacity="${dim(['hub2','manita'])}" filter="url(#pcbShadow)">
+          <rect x="0" y="0" width="144" height="68" rx="6" fill="#ffffff" stroke="#f59e0b" stroke-width="1.8"/>
+          <rect x="10" y="8" width="124" height="30" rx="4" fill="#0f172a"/>
+          <text x="72" y="27" text-anchor="middle" fill="#4ade80" font-size="9.5" font-weight="800" font-family="monospace">228V · NEA BILL</text>
+          <text x="72" y="54" text-anchor="middle" fill="#b45309" font-size="8" font-weight="800" font-family="sans-serif">INSULATED AC BOX</text>
+        </g>
+
+        <!-- Hub #2 Price Callout Badges -->
+        <g opacity="${dim(['hub2','babin'])}">
+          ${wokwiPartBadge(112, 410, 'HC-SR04 Ultrasonic', 'Rs. 220')}
+          ${wokwiPartBadge(102, 504, 'IR Exit Sensor', 'Rs. 150')}
+          ${wokwiPartBadge(274, 424, 'MG995 Servo', 'Rs. 550')}
+          ${wokwiPartBadge(288, 624, '5V 2A Adapter', 'Rs. 350')}
+        </g>
+        <g opacity="${dim(['hub2','manita'])}">
+          ${wokwiPartBadge(756, 410, 'ZMPT101B Sensor', 'Rs. 450')}
+          ${wokwiPartBadge(756, 590, 'ACS712 20A', 'Rs. 400')}
+          ${wokwiPartBadge(912, 432, '1-CH Relay', 'Rs. 150')}
+        </g>
+
+        <!-- Legend Footer -->
+        <g transform="translate(16, 664)">
+          <rect x="0" y="0" width="1008" height="26" rx="7" fill="#ffffff" stroke="#d1d5db"/>
+          <circle cx="22" cy="13" r="4.5" fill="#dc2626"/><text x="32" y="16.5" fill="#334155" font-size="9.5" font-weight="700" font-family="sans-serif">5V / Cutoff / Fire</text>
+          <circle cx="158" cy="13" r="4.5" fill="#111827"/><text x="168" y="16.5" fill="#334155" font-size="9.5" font-weight="700" font-family="sans-serif">Common GND</text>
+          <circle cx="268" cy="13" r="4.5" fill="#eab308"/><text x="278" y="16.5" fill="#334155" font-size="9.5" font-weight="700" font-family="sans-serif">Sensor Input</text>
+          <circle cx="386" cy="13" r="4.5" fill="#16a34a"/><text x="396" y="16.5" fill="#334155" font-size="9.5" font-weight="700" font-family="sans-serif">Relay / IR Control</text>
+          <circle cx="526" cy="13" r="4.5" fill="#2563eb"/><text x="536" y="16.5" fill="#334155" font-size="9.5" font-weight="700" font-family="sans-serif">SPI / Fan / Wi-Fi</text>
+          <circle cx="662" cy="13" r="4.5" fill="#7c3aed"/><text x="672" y="16.5" fill="#334155" font-size="9.5" font-weight="700" font-family="sans-serif">I2C LCD &amp; Keypad</text>
+          <circle cx="808" cy="13" r="4.5" fill="#f97316"/><text x="818" y="16.5" fill="#334155" font-size="9.5" font-weight="700" font-family="sans-serif">Servo PWM / Load</text>
+        </g>
+      </svg>
+    `;
+  }
+
+  BLUEPRINTS.all = {
+    title: 'All 5 Subsystems Combined — Master Wiring',
+    owner: 'Full Team (5 Members)',
+    scale: 'ESP32-ALL-005',
+    summary: 'Complete Smart Home IoT hardware wiring combining all 5 subsystems across ESP32 #1 (Indoor) & ESP32 #2 (Gate & Power).',
+    pins: [],
+    steps: [],
+    get svg() { return buildAllCombinedWokwiSvg('all'); }
+  };
+
   function buildBlueprintCopyText(memberId) {
     const bp = BLUEPRINTS[memberId];
     const member = appState ? appState.members.find(m => m.id === memberId) : null;
@@ -2561,20 +2815,27 @@
 
   function renderBlueprint() {
     if (!appState) return;
-    if (!BLUEPRINTS[activeBlueprintId]) {
+    if (activeBlueprintId !== 'all' && !BLUEPRINTS[activeBlueprintId]) {
       activeBlueprintId = myUserId && BLUEPRINTS[myUserId] ? myUserId : 'john';
     }
+    const isAll = activeBlueprintId === 'all';
     const bp = BLUEPRINTS[activeBlueprintId];
     syncRealModelUI();
-    const member = appState.members.find(m => m.id === activeBlueprintId);
-    const items = member ? member.items : [];
+    const member = isAll ? null : appState.members.find(m => m.id === activeBlueprintId);
+    const items = isAll
+      ? appState.members.flatMap(m => m.items.map(it => ({ ...it, _memberId: m.id, _memberName: m.shortName })))
+      : (member ? member.items.map(it => ({ ...it, _memberId: member.id, _memberName: member.shortName })) : []);
     const equipSubtotal = items.reduce((sum, i) => sum + (Number(i.price) || 0), 0);
 
     bpMemberTabs.innerHTML = appState.members.map(m => `
       <button class="bp-tab ${m.id === activeBlueprintId ? 'active' : ''}" data-bp-id="${m.id}">
         ${escapeHtml(m.shortName)}
       </button>
-    `).join('');
+    `).join('') + `
+      <button class="bp-tab ${isAll ? 'active' : ''}" data-bp-id="all">
+        All Combined
+      </button>
+    `;
 
     bpMemberTabs.querySelectorAll('.bp-tab').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -2586,7 +2847,7 @@
 
     accBpSub.textContent = `${bp.owner} • ${bp.title}`;
     accBpBadge.textContent = bp.scale.replace(/^DRAWING NO:\s*/i, '');
-    accEquipSub.textContent = `${items.length} items needed for ${bp.owner}`;
+    accEquipSub.textContent = isAll ? `${items.length} total items across all 5 members` : `${items.length} items needed for ${bp.owner}`;
     accEquipBadge.textContent = formatNPR(equipSubtotal);
 
     bpBlueprintSlot.innerHTML = `
@@ -2603,44 +2864,46 @@
       ${items.map(item => `
         <div class="bp-equip-row ${item.bought ? 'bought' : ''}">
           <div class="bp-equip-left">
-            <input type="checkbox" class="checkbox bp-equip-check" data-item-id="${item.id}" ${item.bought ? 'checked' : ''} title="Mark as bought" />
+            <input type="checkbox" class="checkbox bp-equip-check" data-member-id="${item._memberId}" data-item-id="${item.id}" ${item.bought ? 'checked' : ''} title="Mark as bought" />
             <button type="button" class="item-thumb-btn bp-equip-thumb" data-item-id="${item.id}" title="Tap to view photo">
               <img src="${getItemImageUrl(item)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.onerror=null;this.src='/images/default.svg';" />
             </button>
             <div style="min-width:0;">
-              <div class="row-title">${escapeHtml(item.name)}</div>
+              <div class="row-title">${escapeHtml(item.name)}${isAll ? ` <span class="m3d-hub-tag" style="margin-left:4px;">${escapeHtml(item._memberName)}</span>` : ''}</div>
               ${item.note ? `<div class="row-note">${escapeHtml(item.note)}</div>` : ''}
             </div>
           </div>
           <div class="bp-equip-right">
-            <button type="button" class="bp-equip-price bp-equip-edit-btn" data-item-id="${item.id}" title="Tap to edit name or price">${formatNPR(item.price)}</button>
-            <button type="button" class="bp-equip-del-btn" data-item-id="${item.id}" title="Remove item" aria-label="Remove item">×</button>
+            <button type="button" class="bp-equip-price bp-equip-edit-btn" data-member-id="${item._memberId}" data-item-id="${item.id}" title="Tap to edit name or price">${formatNPR(item.price)}</button>
+            <button type="button" class="bp-equip-del-btn" data-member-id="${item._memberId}" data-item-id="${item.id}" title="Remove item" aria-label="Remove item">×</button>
           </div>
         </div>
       `).join('')}
       <div class="bp-equip-total">
-        <span>Subsystem Total (${items.length} items)</span>
+        <span>${isAll ? `Combined Team Total (${items.length} items)` : `Subsystem Total (${items.length} items)`}</span>
         <span>${formatNPR(equipSubtotal)}</span>
       </div>
+      ${isAll ? '' : `
       <form id="bpAddEquipForm" class="bp-add-form">
         <input type="text" id="bpNewItemName" class="input bp-add-name" placeholder="Add equipment for ${escapeHtml(bp.owner.split(' ')[0])}..." required />
         <input type="number" id="bpNewItemPrice" class="input bp-add-price" inputmode="numeric" min="0" step="10" placeholder="Rs." required />
         <button type="submit" class="btn-primary bp-add-btn">+ Add</button>
       </form>
+      `}
     `;
 
     bpEquipSlot.querySelectorAll('.bp-equip-check').forEach(chk => {
       chk.addEventListener('change', async () => {
-        await api(`/api/members/${activeBlueprintId}/items/${chk.dataset.itemId}`, 'PATCH', { bought: chk.checked });
+        await api(`/api/members/${chk.dataset.memberId}/items/${chk.dataset.itemId}`, 'PATCH', { bought: chk.checked });
         showSavedToast(chk.checked ? 'Marked bought & synced' : 'Updated & synced');
       });
     });
 
     bpEquipSlot.querySelectorAll('.bp-equip-edit-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        const item = items.find(i => i.id === btn.dataset.itemId);
+        const item = items.find(i => i.id === btn.dataset.itemId && i._memberId === btn.dataset.memberId);
         if (!item) return;
-        editingItemContext = { memberId: activeBlueprintId, itemId: item.id };
+        editingItemContext = { memberId: btn.dataset.memberId, itemId: item.id };
         editItemName.value = item.name;
         editItemPrice.value = item.price;
         editItemModal.classList.remove('hidden');
@@ -2650,7 +2913,7 @@
 
     bpEquipSlot.querySelectorAll('.bp-equip-del-btn').forEach(btn => {
       btn.addEventListener('click', async () => {
-        await api(`/api/members/${activeBlueprintId}/items/${btn.dataset.itemId}`, 'DELETE');
+        await api(`/api/members/${btn.dataset.memberId}/items/${btn.dataset.itemId}`, 'DELETE');
         showSavedToast('Item removed & synced to all 5 devices');
       });
     });
@@ -3944,7 +4207,7 @@
   function renderWiring() {
     if (!appState || !wiringRoot) return;
     const f = activeWiringFilter;
-    const masterSvg = buildMasterWiringSvg(f);
+    const masterSvg = buildAllCombinedWokwiSvg(f);
     const filteredRows = MASTER_WIRING_ROWS.filter(r => {
       if (f === 'all') return true;
       if (f === 'hub1') return r.hub.includes('#1');
