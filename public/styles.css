@@ -2757,3 +2757,21 @@ input:focus, select:focus {
     grid-template-columns: 1fr;
   }
 }
+
+@keyframes m3dSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes m3dPulseAnim {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.25; }
+}
+
+.m3d-fan-spin {
+  animation: m3dSpin 0.55s linear infinite;
+}
+
+.m3d-pulse {
+  animation: m3dPulseAnim 0.7s ease-in-out infinite;
+}
