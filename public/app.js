@@ -1450,75 +1450,237 @@
       return;
     }
 
-    // FULL HOUSE 5-SUBSYSTEM INTERACTIVE SIMULATION
+    // FULL HOUSE 5-SUBSYSTEM COMBINED 3D SMART HOME SIMULATION
     const lightOn = simState.fireActive ? true : (simState.bulbOverride !== null ? simState.bulbOverride : simState.motion);
     const fanOnFull = simState.fanOn;
     const doorOpen = simState.doorUnlocked || simState.fireActive;
     const gateOpen = simState.gateCarIn;
     const overload = simState.powerWatts > POWER_LIMIT_WATTS;
     const fire = simState.fireActive;
+    const deliveredFull = overload ? 0 : simState.powerWatts;
+    const fullBill = calcNEABill(deliveredFull);
 
     simStage.innerHTML = `
-      <svg viewBox="0 0 760 400" xmlns="http://www.w3.org/2000/svg">
-        <rect width="760" height="400" fill="#f8fafc"/>
-        <polygon points="60,255 380,120 700,245 380,388" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
-        <!-- Driveway -->
-        <polygon points="105,255 235,200 355,250 225,306" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>
-        <!-- Car -->
-        <g class="car-move" style="transform:translate(${gateOpen ? '92px, -38px' : '0px, 0px'})">
-          <g transform="translate(148, 246)">
-            <polygon points="0,16 32,2 56,12 24,26" fill="#2563eb" stroke="#1e40af" stroke-width="1.2"/>
-            <polygon points="8,11 28,3 44,10 24,18" fill="#dbeafe"/>
+      <svg viewBox="0 0 760 400" xmlns="http://www.w3.org/2000/svg" style="user-select:none;-webkit-user-select:none;">
+        <defs>
+          <linearGradient id="fhSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#eff6ff"/>
+            <stop offset="100%" stop-color="#f8fafc"/>
+          </linearGradient>
+          <linearGradient id="fhLawn" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#dcfce7"/>
+            <stop offset="100%" stop-color="#bbf7d0"/>
+          </linearGradient>
+          <linearGradient id="fhCarGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#60a5fa"/>
+            <stop offset="100%" stop-color="#1d4ed8"/>
+          </linearGradient>
+          <radialGradient id="fhBulbGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fde047" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="fhFireGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ef4444" stop-opacity="0.5"/>
+            <stop offset="100%" stop-color="#ef4444" stop-opacity="0"/>
+          </radialGradient>
+          <filter id="fhShadow" x="-10%" y="-10%" width="120%" height="130%">
+            <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#0f172a" flood-opacity="0.14"/>
+          </filter>
+        </defs>
+
+        <rect width="760" height="400" fill="url(#fhSky)"/>
+
+        <!-- 3D Sunlit Compound Lawn Base Slab -->
+        <g filter="url(#fhShadow)">
+          <polygon points="24,254 316,130 584,244 292,374" fill="url(#fhLawn)" stroke="#86efac" stroke-width="1.3"/>
+          <polygon points="24,254 292,374 292,386 24,266" fill="#64748b"/>
+          <polygon points="292,374 584,244 584,256 292,386" fill="#475569"/>
+        </g>
+
+        <!-- Garden Bushes -->
+        <g>
+          <circle cx="96" cy="204" r="12" fill="#16a34a"/><circle cx="108" cy="208" r="10" fill="#22c55e"/><circle cx="100" cy="196" r="9" fill="#4ade80"/>
+          <circle cx="516" cy="206" r="11" fill="#16a34a"/><circle cx="527" cy="210" r="9" fill="#22c55e"/>
+        </g>
+
+        <!-- 3. BABIN: Paved Home Driveway + 3D Car + Automated MG995 Gate -->
+        <polygon points="56,258 188,202 292,248 160,308" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.3"/>
+        <polygon points="64,258 186,206 282,248 160,302" fill="#e2e8f0"/>
+        <!-- 3D Car (Glides into driveway when Gate opens) -->
+        <g class="car-move" style="transform:translate(${gateOpen ? '74px, -32px' : '0px, 0px'});cursor:pointer;" id="fhSvgCar">
+          <g transform="translate(116, 250)">
+            <ellipse cx="26" cy="22" rx="28" ry="9" fill="#0f172a" opacity="0.26"/>
+            <polygon points="0,14 34,0 58,10 24,24" fill="url(#fhCarGrad)" stroke="#1e3a8a" stroke-width="1.2"/>
+            <polygon points="10,9 28,2 44,9 26,16" fill="#dbeafe" stroke="#1e40af" stroke-width="1"/>
+            <circle cx="48" cy="9" r="3" fill="#fef08a"/>
+            <circle cx="14" cy="20" r="4.5" fill="#0f172a"/><circle cx="42" cy="14" r="4.5" fill="#0f172a"/>
           </g>
         </g>
-        <!-- Gate -->
-        <rect x="242" y="196" width="16" height="36" rx="2" fill="#334155"/>
-        <g class="full-gate-arm" style="transform:rotate(${gateOpen ? '-65deg' : '0deg'})">
-          <line x1="250" y1="204" x2="318" y2="176" stroke="#ef4444" stroke-width="5.5" stroke-linecap="round"/>
-          <line x1="250" y1="204" x2="318" y2="176" stroke="#ffffff" stroke-width="5.5" stroke-dasharray="8 8" stroke-linecap="round"/>
+        <!-- 3D Gate Pillar + Beacon + Red/White Boom Arm -->
+        <g>
+          <polygon points="196,232 214,226 214,174 196,180" fill="#1e293b"/>
+          <polygon points="214,226 224,230 224,178 214,174" fill="#0f172a"/>
+          <circle cx="210" cy="172" r="5.5" fill="${gateOpen ? '#22c55e' : '#ef4444'}" stroke="#ffffff" stroke-width="1.4"/>
+          <g class="full-gate-arm" style="transform-origin:210px 190px;transform:rotate(${gateOpen ? '-68deg' : '0deg'});">
+            <line x1="210" y1="190" x2="278" y2="164" stroke="#dc2626" stroke-width="6" stroke-linecap="round"/>
+            <line x1="210" y1="190" x2="278" y2="164" stroke="#ffffff" stroke-width="6" stroke-dasharray="9 9" stroke-linecap="round"/>
+          </g>
+          <circle cx="210" cy="190" r="5" fill="#f59e0b" stroke="#0f172a" stroke-width="1.4"/>
         </g>
-        <!-- House Walls -->
-        <polygon points="240,178 390,114 390,28 240,92" fill="${fire ? '#fef2f2' : '#ffffff'}" stroke="#64748b" stroke-width="1.5"/>
-        <polygon points="390,114 550,182 550,96 390,28" fill="${lightOn ? '#fefce8' : '#e2e8f0'}" stroke="#64748b" stroke-width="1.5"/>
-        <polygon points="240,178 390,114 550,182 400,246" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
-        <!-- 1. Living Room Light + Fan -->
-        ${lightOn ? '<circle cx="448" cy="138" r="54" fill="#fde047" opacity="0.35"/>' : ''}
-        <circle cx="448" cy="108" r="11" fill="${lightOn ? '#fef08a' : '#cbd5e1'}" stroke="${lightOn ? '#ca8a04' : '#64748b'}" stroke-width="1.8"/>
-        <rect x="486" y="132" width="28" height="28" rx="4" fill="#1e293b"/>
-        <g class="${fanOnFull ? 'fan-spin' : ''}">
-          <line x1="500" y1="138" x2="500" y2="154" stroke="#38bdf8" stroke-width="2.5"/>
-          <line x1="492" y1="146" x2="508" y2="146" stroke="#38bdf8" stroke-width="2.5"/>
+
+        <!-- 3D CUTAWAY SMART HOME WALLS (Kitchen Left + Living Room Right) -->
+        <polygon points="186,184 328,124 328,36 186,96" fill="${fire ? '#fef2f2' : '#ffffff'}" stroke="#64748b" stroke-width="1.6"/>
+        <polygon points="328,124 476,188 476,100 328,36" fill="${lightOn ? '#fefce8' : '#e2e8f0'}" stroke="#64748b" stroke-width="1.6"/>
+        <!-- Interior Floor & Room Divider -->
+        <polygon points="186,184 328,124 476,188 334,248" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"/>
+        <polygon points="328,124 328,68 276,90 276,146" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2"/>
+
+        <!-- 5. YUJAL: Kitchen Stove + LPG Cylinder + MQ-2 + BIG Alarm -->
+        <g id="fhSvgFire" style="cursor:pointer;">
+          <polygon points="202,178 264,152 288,162 226,188" fill="#cbd5e1" stroke="#64748b" stroke-width="1"/>
+          <rect x="192" y="156" width="14" height="24" rx="4" fill="#dc2626"/>
+          ${fire ? `
+            <circle cx="252" cy="108" r="46" fill="url(#fhFireGlow)" class="alarm-pulse"/>
+            <g class="smoke-anim">
+              <circle cx="234" cy="144" r="10" fill="#64748b" opacity="0.55"/>
+              <circle cx="244" cy="124" r="13" fill="#475569" opacity="0.5"/>
+            </g>
+          ` : ''}
+          <!-- MQ-2 Sensor -->
+          <rect x="234" y="80" width="22" height="18" rx="4" fill="#2563eb"/>
+          <circle cx="245" cy="89" r="5.5" fill="${fire ? '#fca5a5' : '#cbd5e1'}"/>
+          <!-- Alarm Siren -->
+          <circle cx="280" cy="88" r="13" fill="${fire ? '#dc2626' : '#1e293b'}" stroke="${fire ? '#fecaca' : '#64748b'}" stroke-width="2" class="${fire ? 'alarm-pulse' : ''}"/>
+          <text x="280" y="91" text-anchor="middle" fill="#ffffff" font-size="6.5" font-weight="800" font-family="sans-serif">${fire ? 'ALRM' : 'MQ2'}</text>
         </g>
-        <!-- 5. Kitchen Smoke & Alarm -->
-        ${fire ? '<path class="smoke-anim" d="M292,162 Q280,136 296,114" fill="none" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>' : ''}
-        <rect x="282" y="96" width="18" height="18" rx="3" fill="#2563eb"/>
-        <circle cx="320" cy="92" r="7" fill="${fire ? '#ef4444' : '#22c55e'}" class="${fire ? 'alarm-pulse' : ''}"/>
-        <!-- 2. Front Smart Door -->
-        <polygon points="348,224 432,260 432,196 348,160" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
-        <polygon points="366,232 402,247 402,194 366,179" fill="${doorOpen ? '#bbf7d0' : '#e0e7ff'}" stroke="${doorOpen ? '#16a34a' : '#4f46e5'}" stroke-width="1.8"/>
-        <!-- 4. Power Box & ESP32 -->
-        <polygon points="484,270 598,220 658,246 544,296" fill="${overload ? '#fef2f2' : '#ffffff'}" stroke="${overload ? '#dc2626' : '#475569'}" stroke-width="1.6"/>
-        <polygon points="518,264 556,247 576,256 538,273" fill="#111827"/>
-        <polygon points="548,278 598,256 624,268 574,290" fill="${overload ? '#ef4444' : '#fef3c7'}" stroke="${overload ? '#b91c1c' : '#d97706'}" stroke-width="1.4" class="${overload ? 'alarm-pulse' : ''}"/>
-        <!-- Labels -->
-        <text x="150" y="348" fill="#334155" font-size="11" font-weight="700" font-family="sans-serif">Gate: ${gateOpen ? 'OPEN' : 'CLOSED'}</text>
-        <text x="345" y="348" fill="#334155" font-size="11" font-weight="700" font-family="sans-serif">Door: ${doorOpen ? 'UNLOCKED' : 'LOCKED'}</text>
-        <text x="530" y="348" fill="${overload ? '#b91c1c' : '#334155'}" font-size="11" font-weight="700" font-family="sans-serif">Power: ${overload ? 'CUTOFF!' : simState.powerWatts + 'W'}</text>
+
+        <!-- 1. JOHN: Living Room PIR + Glowing LED Bulb + 5V Fan + Person -->
+        <g id="fhSvgLight" style="cursor:pointer;">
+          ${lightOn ? '<circle cx="384" cy="140" r="68" fill="url(#fhBulbGlow)"/>' : ''}
+          <!-- PIR Dome -->
+          <rect x="342" y="76" width="18" height="15" rx="3" fill="#15803d"/>
+          <circle cx="351" cy="83.5" r="4.5" fill="${simState.motion ? '#bbf7d0' : '#ffffff'}"/>
+          <!-- Ceiling LED -->
+          <line x1="384" y1="68" x2="384" y2="96" stroke="#475569" stroke-width="2"/>
+          <circle cx="384" cy="106" r="12" fill="${lightOn ? '#fef08a' : '#e2e8f0'}" stroke="${lightOn ? '#ca8a04' : '#64748b'}" stroke-width="2"/>
+          <text x="384" y="109" text-anchor="middle" fill="${lightOn ? '#854d0e' : '#64748b'}" font-size="7" font-weight="800" font-family="sans-serif">${lightOn ? 'ON' : 'OFF'}</text>
+          <!-- Mini 5V Fan (Mobile Controlled) -->
+          <rect x="424" y="128" width="30" height="30" rx="5" fill="#1e293b"/>
+          <g class="${fanOnFull ? 'fan-spin' : ''}">
+            <line x1="439" y1="134" x2="439" y2="152" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+            <line x1="430" y1="143" x2="448" y2="143" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+          </g>
+          ${simState.motion ? `
+            <line x1="351" y1="91" x2="376" y2="168" stroke="#16a34a" stroke-width="1.8" stroke-dasharray="4 3"/>
+            <circle cx="376" cy="162" r="7" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"/>
+            <rect x="369" y="170" width="14" height="18" rx="5" fill="#0f172a" stroke="#ffffff" stroke-width="1.5"/>
+          ` : ''}
+        </g>
+
+        <!-- 2. KRISTINA: Front Entrance 3D Smart Door + RFID/Keypad -->
+        <g id="fhSvgDoor" style="cursor:pointer;">
+          <polygon points="282,226 368,262 368,194 282,158" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/>
+          <polygon points="298,233 336,249 336,192 298,176" fill="#0f172a"/>
+          <polygon points="298,233 336,249 336,192 298,176" fill="${doorOpen ? '#4ade80' : '#4f46e5'}" stroke="${doorOpen ? '#15803d' : '#312e81'}" stroke-width="1.6" style="transition:transform 0.45s ease;transform-origin:298px 205px;transform:scaleX(${doorOpen ? '0.28' : '1'});"/>
+          <!-- Keypad & RFID Panel -->
+          <rect x="344" y="212" width="14" height="20" rx="2" fill="#0f172a"/>
+          <rect x="344" y="192" width="14" height="14" rx="2" fill="#2563eb"/>
+          <circle cx="351" cy="184" r="3.5" fill="${doorOpen ? '#22c55e' : '#ef4444'}"/>
+        </g>
+
+        <!-- 4. MANITA: Insulated Power Monitor Box & ESP32 Core (Right Side of Board) -->
+        <g id="fhSvgPower" style="cursor:pointer;">
+          <polygon points="416,268 518,224 574,248 472,292" fill="${overload ? '#fef2f2' : '#ffffff'}" stroke="${overload ? '#dc2626' : '#475569'}" stroke-width="1.8"/>
+          <polygon points="444,264 480,248 500,256 464,272" fill="#0f172a"/>
+          <text x="472" y="263" text-anchor="middle" fill="#93c5fd" font-size="7" font-weight="800" font-family="monospace">ESP32</text>
+          <polygon points="476,276 522,256 546,266 500,286" fill="${overload ? '#ef4444' : '#fef3c7'}" stroke="${overload ? '#b91c1c' : '#d97706'}" stroke-width="1.4" class="${overload ? 'alarm-pulse' : ''}"/>
+          <text x="511" y="274" text-anchor="middle" fill="${overload ? '#ffffff' : '#92400e'}" font-size="6.8" font-weight="800" font-family="sans-serif">${overload ? 'CUTOFF!' : deliveredFull + 'W'}</text>
+        </g>
+
+        <!-- UNIFIED OWNER SMART HOME MOBILE APP HUD (Right Side) -->
+        <g transform="translate(598, 28)">
+          <rect x="0" y="0" width="146" height="340" rx="22" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+          <rect x="48" y="9" width="50" height="5" rx="2.5" fill="#334155"/>
+          <rect x="8" y="22" width="130" height="306" rx="14" fill="#ffffff"/>
+          <text x="73" y="42" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="900" font-family="sans-serif">Smart Home App</text>
+          <text x="73" y="55" text-anchor="middle" fill="#059669" font-size="7.5" font-weight="700" font-family="monospace">ALL 5 SYSTEMS LIVE</text>
+
+          <!-- 5 Live Status Rows -->
+          <rect x="14" y="64" width="118" height="32" rx="7" fill="${lightOn ? '#fefce8' : '#f8fafc'}" stroke="${lightOn ? '#eab308' : '#e2e8f0'}"/>
+          <text x="22" y="84" fill="#0f172a" font-size="8.5" font-weight="700" font-family="sans-serif">1. Bulb</text>
+          <text x="124" y="84" text-anchor="end" fill="${lightOn ? '#ca8a04' : '#64748b'}" font-size="8.5" font-weight="800" font-family="monospace">${lightOn ? 'ON' : 'OFF'}</text>
+
+          <g id="fhPhoneFanBtn" style="cursor:pointer;">
+            <rect x="14" y="102" width="118" height="32" rx="7" fill="${fanOnFull ? '#eff6ff' : '#f8fafc'}" stroke="${fanOnFull ? '#2563eb' : '#e2e8f0'}"/>
+            <text x="22" y="122" fill="#0f172a" font-size="8.5" font-weight="700" font-family="sans-serif">Fan (App)</text>
+            <text x="124" y="122" text-anchor="end" fill="${fanOnFull ? '#2563eb' : '#64748b'}" font-size="8.5" font-weight="800" font-family="monospace">${fanOnFull ? 'ON' : 'OFF'}</text>
+          </g>
+
+          <rect x="14" y="140" width="118" height="32" rx="7" fill="${doorOpen ? '#ecfdf5' : '#f8fafc'}" stroke="${doorOpen ? '#10b981' : '#e2e8f0'}"/>
+          <text x="22" y="160" fill="#0f172a" font-size="8.5" font-weight="700" font-family="sans-serif">2. Door</text>
+          <text x="124" y="160" text-anchor="end" fill="${doorOpen ? '#059669' : '#64748b'}" font-size="8.5" font-weight="800" font-family="monospace">${doorOpen ? 'OPEN' : 'LOCKED'}</text>
+
+          <rect x="14" y="178" width="118" height="32" rx="7" fill="${gateOpen ? '#ecfdf5' : '#f8fafc'}" stroke="${gateOpen ? '#10b981' : '#e2e8f0'}"/>
+          <text x="22" y="198" fill="#0f172a" font-size="8.5" font-weight="700" font-family="sans-serif">3. Gate</text>
+          <text x="124" y="198" text-anchor="end" fill="${gateOpen ? '#059669' : '#64748b'}" font-size="8.5" font-weight="800" font-family="monospace">${gateOpen ? 'OPEN' : 'CLOSED'}</text>
+
+          <rect x="14" y="216" width="118" height="32" rx="7" fill="${overload ? '#fef2f2' : '#f8fafc'}" stroke="${overload ? '#ef4444' : '#e2e8f0'}"/>
+          <text x="22" y="236" fill="#0f172a" font-size="8.5" font-weight="700" font-family="sans-serif">4. NEA</text>
+          <text x="124" y="236" text-anchor="end" fill="${overload ? '#dc2626' : '#059669'}" font-size="8.5" font-weight="800" font-family="monospace">${overload ? 'CUTOFF' : formatNPR(fullBill)}</text>
+
+          <rect x="14" y="254" width="118" height="32" rx="7" fill="${fire ? '#fef2f2' : '#ecfdf5'}" stroke="${fire ? '#ef4444' : '#a7f3d0'}" class="${fire ? 'alarm-pulse' : ''}"/>
+          <text x="22" y="274" fill="#0f172a" font-size="8.5" font-weight="700" font-family="sans-serif">5. Fire</text>
+          <text x="124" y="274" text-anchor="end" fill="${fire ? '#dc2626' : '#059669'}" font-size="8.5" font-weight="800" font-family="monospace">${fire ? 'ALARM!' : 'SAFE'}</text>
+
+          <g id="fhResetAllBtn" style="cursor:pointer;">
+            <rect x="16" y="294" width="114" height="26" rx="7" fill="#0f172a"/>
+            <text x="73" y="311" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="800" font-family="sans-serif">Reset All</text>
+          </g>
+        </g>
       </svg>
     `;
 
+    // Interactive direct taps on the 3D house + phone HUD
+    document.getElementById('fhSvgLight').onclick = () => { simState.motion = !simState.motion; simState.bulbOverride = null; renderSimulation(); };
+    document.getElementById('fhSvgDoor').onclick = () => { simState.doorUnlocked = !simState.doorUnlocked; if (simState.doorUnlocked) playTone(1200, 90, 'sine', 0.08); renderSimulation(); };
+    document.getElementById('fhSvgCar').onclick = () => { simState.gateCarIn = !simState.gateCarIn; if (simState.gateCarIn) playTone(980, 90, 'sine', 0.08); renderSimulation(); };
+    document.getElementById('fhSvgPower').onclick = () => { simState.powerWatts = overload ? 420 : 2200; if (simState.powerWatts > POWER_LIMIT_WATTS) playTone(500, 200, 'square', 0.1); renderSimulation(); };
+    document.getElementById('fhSvgFire').onclick = () => {
+      simState.fireActive = !simState.fireActive;
+      simState.fireDetected = simState.fireActive;
+      simState.fireType = simState.fireActive ? 'smoke' : 'none';
+      if (simState.fireActive) startBuzzerAlarm(); else stopBuzzerAlarm();
+      renderSimulation();
+    };
+    document.getElementById('fhPhoneFanBtn').onclick = () => { simState.fanOn = !simState.fanOn; renderSimulation(); };
+    document.getElementById('fhResetAllBtn').onclick = () => {
+      stopBuzzerAlarm();
+      simState.motion = false; simState.bulbOverride = null; simState.fanOn = false;
+      simState.doorUnlocked = false; simState.gateCarIn = false; simState.powerWatts = 420;
+      simState.fireActive = false; simState.fireDetected = false; simState.fireType = 'none';
+      renderSimulation();
+    };
+
     simControls.innerHTML = `
-      <button type="button" class="sim-btn success ${simState.motion ? 'active' : ''}" id="fhMotion">1. Motion</button>
-      <button type="button" class="sim-btn success ${simState.doorUnlocked ? 'active' : ''}" id="fhDoor">2. Door</button>
+      <button type="button" class="sim-btn success ${simState.motion ? 'active' : ''}" id="fhMotion">1. Person (PIR)</button>
+      <button type="button" class="sim-btn ${fanOnFull ? 'active' : ''}" id="fhFan">Fan (App)</button>
+      <button type="button" class="sim-btn success ${simState.doorUnlocked ? 'active' : ''}" id="fhDoor">2. RFID Door</button>
       <button type="button" class="sim-btn success ${simState.gateCarIn ? 'active' : ''}" id="fhGate">3. Car Gate</button>
       <button type="button" class="sim-btn danger ${overload ? 'active' : ''}" id="fhPower">4. Overload</button>
-      <button type="button" class="sim-btn danger ${fire ? 'active' : ''}" id="fhFire">5. Fire Alarm</button>
+      <button type="button" class="sim-btn danger ${fire ? 'active' : ''}" id="fhFire">5. Fire / Gas</button>
     `;
-    document.getElementById('fhMotion').onclick = () => { simState.motion = !simState.motion; renderSimulation(); };
-    document.getElementById('fhDoor').onclick = () => { simState.doorUnlocked = !simState.doorUnlocked; renderSimulation(); };
-    document.getElementById('fhGate').onclick = () => { simState.gateCarIn = !simState.gateCarIn; renderSimulation(); };
-    document.getElementById('fhPower').onclick = () => { simState.powerWatts = overload ? 420 : 2200; renderSimulation(); };
-    document.getElementById('fhFire').onclick = () => { simState.fireActive = !simState.fireActive; renderSimulation(); };
+    document.getElementById('fhMotion').onclick = () => { simState.motion = !simState.motion; simState.bulbOverride = null; renderSimulation(); };
+    document.getElementById('fhFan').onclick = () => { simState.fanOn = !simState.fanOn; renderSimulation(); };
+    document.getElementById('fhDoor').onclick = () => { simState.doorUnlocked = !simState.doorUnlocked; if (simState.doorUnlocked) playTone(1200, 90, 'sine', 0.08); renderSimulation(); };
+    document.getElementById('fhGate').onclick = () => { simState.gateCarIn = !simState.gateCarIn; if (simState.gateCarIn) playTone(980, 90, 'sine', 0.08); renderSimulation(); };
+    document.getElementById('fhPower').onclick = () => { simState.powerWatts = overload ? 420 : 2200; if (simState.powerWatts > POWER_LIMIT_WATTS) playTone(500, 200, 'square', 0.1); renderSimulation(); };
+    document.getElementById('fhFire').onclick = () => {
+      simState.fireActive = !simState.fireActive;
+      simState.fireDetected = simState.fireActive;
+      simState.fireType = simState.fireActive ? 'smoke' : 'none';
+      if (simState.fireActive) startBuzzerAlarm(); else stopBuzzerAlarm();
+      renderSimulation();
+    };
 
     if (fire) {
       simStatus.classList.add('alert');
