@@ -2869,3 +2869,22 @@ input:focus, select:focus {
   line-height: 1.5;
   color: #1e293b;
 }
+
+.w-info-short {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #111827;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.w-info-short span {
+  color: #93c5fd;
+  font-weight: 700;
+}
