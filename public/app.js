@@ -2083,8 +2083,11 @@
     return `
       <g transform="translate(${x}, ${y})">
         <circle cx="12" cy="14" r="16" fill="${glow}" opacity="0.45"/>
-        <line x1="8" y1="26" x2="8" y2="42" stroke="#64748b" stroke-width="2.2"/>
-        <line x1="16" y1="26" x2="16" y2="42" stroke="#64748b" stroke-width="2.2"/>
+        <!-- Long leg (+ Anode) on left, Short leg (- Cathode) on right -->
+        <line x1="8" y1="26" x2="8" y2="45" stroke="#64748b" stroke-width="2.2"/>
+        <line x1="16" y1="26" x2="16" y2="39" stroke="#64748b" stroke-width="2.2"/>
+        <text x="3" y="42" fill="#dc2626" font-size="8" font-weight="800" font-family="monospace">+</text>
+        <text x="20" y="38" fill="#111827" font-size="8" font-weight="800" font-family="monospace">-</text>
         <path d="M4,24 V12 A8,8 0 0,1 20,12 V24 Z" fill="${fill}" stroke="#334155" stroke-width="0.9"/>
         <rect x="2" y="22" width="20" height="4" rx="1.5" fill="${fill}" stroke="#334155" stroke-width="0.8"/>
         <ellipse cx="9" cy="11" rx="2" ry="4" fill="#ffffff" opacity="0.65"/>
@@ -2592,11 +2595,16 @@
           <path d="M98,170 V252 H462" stroke="#eab308" opacity="${dim(['hub1','john'])}"/>
           <path d="M84,170 V386 H462" stroke="#dc2626" opacity="${dim(['hub1','john'])}"/>
           <path d="M112,170 V372 H462" stroke="#111827" opacity="${dim(['hub1','john'])}"/>
-          <!-- John Relay -> IO 26 & IO 27 + Bulb & Fan -->
-          <path d="M300,156 H414 V206 H462" stroke="#16a34a" opacity="${dim(['hub1','john'])}"/>
-          <path d="M300,170 H424 V222 H462" stroke="#2563eb" opacity="${dim(['hub1','john'])}"/>
-          <path d="M300,136 H344 V116 H368" stroke="#f97316" opacity="${dim(['hub1','john'])}"/>
-          <path d="M300,148 H354 V212 H368" stroke="#06b6d4" opacity="${dim(['hub1','john'])}"/>
+          <!-- John Relay Left Control Pins (VCC, GND, IN1->IO26, IN2->IO27) -->
+          <path d="M192,136 H162 V386" stroke="#dc2626" opacity="${dim(['hub1','john'])}"/>
+          <path d="M192,145 H172 V372" stroke="#111827" opacity="${dim(['hub1','john'])}"/>
+          <path d="M192,154 H180 V206 H462" stroke="#16a34a" opacity="${dim(['hub1','john'])}"/>
+          <path d="M192,162 H176 V222 H462" stroke="#2563eb" opacity="${dim(['hub1','john'])}"/>
+          <!-- John Relay Right Outputs -> Bulb & Fan Long (+) Legs, Short (-) Legs -> Black GND Rail -->
+          <path d="M294,136 H376 V130" stroke="#f97316" opacity="${dim(['hub1','john'])}"/>
+          <path d="M294,154 H346 V223 H376" stroke="#06b6d4" opacity="${dim(['hub1','john'])}"/>
+          <path d="M384,125 H408 V372" stroke="#111827" opacity="${dim(['hub1','john'])}"/>
+          <path d="M384,217 H408" stroke="#111827" opacity="${dim(['hub1','john'])}"/>
           <!-- Yujal MQ-2 -> IO 36 + 9V Backup -> 5V/VIN -->
           <path d="M150,334 H432 V298 H462" stroke="#eab308" opacity="${dim(['hub1','yujal'])}"/>
           <path d="M270,336 H444 V358 H462" stroke="#dc2626" opacity="${dim(['hub1','yujal'])}"/>
