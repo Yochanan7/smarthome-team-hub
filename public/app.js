@@ -1463,7 +1463,9 @@
     const overload = simState.powerWatts > POWER_LIMIT_WATTS;
     const fire = simState.fireActive;
     const deliveredFull = overload ? 0 : simState.powerWatts;
-    const fullBill = calcNEABill(deliveredFull);
+    const fullMonthlyKwh = Math.max(10, Math.round((deliveredFull * 6 * 30) / 1000));
+    const fullBillParts = estimateNEABill(fullMonthlyKwh);
+    const fullBill = Math.round(fullBillParts.energyCharge + fullBillParts.serviceCharge);
 
     simStage.innerHTML = `
       <svg viewBox="0 0 760 400" xmlns="http://www.w3.org/2000/svg" style="user-select:none;-webkit-user-select:none;">
