@@ -4332,47 +4332,6 @@
           <p class="w-info-work"><strong>Main Work:</strong> ${escapeHtml(info.work)}</p>
         </div>
       </div>
-
-      <div class="m3d-card">
-        <div class="m3d-card-head">
-          <div>
-            <h3>Exact Pin-by-Pin &amp; Power Checklist (${filteredRows.length} connections)</h3>
-            <p class="m3d-sub">Follow this table wire-by-wire when assembling on the breadboard</p>
-          </div>
-        </div>
-        <div class="m3d-table-wrap">
-          <table class="m3d-table">
-            <thead>
-              <tr>
-                <th>Microprocessor</th>
-                <th>Device</th>
-                <th>Exact GPIO Pins</th>
-                <th>Power Rail</th>
-                <th>Wires Needed</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${filteredRows.map(r => `
-                <tr>
-                  <td><span class="m3d-hub-tag">${escapeHtml(r.hub)}</span></td>
-                  <td><strong>${escapeHtml(r.device)}</strong></td>
-                  <td><code>${escapeHtml(r.pins)}</code></td>
-                  <td>${escapeHtml(r.power)}</td>
-                  <td>${escapeHtml(r.wires)}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-        <div class="m3d-extras-box">
-          <strong>3 Golden Wiring Rules (So Nothing Burns or Resets):</strong>
-          <ul>
-            <li><strong>RFID-RC522 uses 3.3V ONLY</strong> — connecting it to 5V can damage the RFID chip.</li>
-            <li><strong>Common Ground (GND):</strong> Connect the <strong>5V 2A Servo Adapter GND</strong> to <strong>ESP32 GND</strong> so SG90 &amp; MG995 PWM signals work cleanly without brownouts.</li>
-            <li><strong>AC Safety Box (Manita):</strong> Keep ZMPT101B, ACS712, and 1-CH Cutoff Relay inside a closed insulated box during demos.</li>
-          </ul>
-        </div>
-      </div>
     `;
 
     wiringRoot.querySelectorAll('[data-wf]').forEach(btn => {
