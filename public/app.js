@@ -2056,6 +2056,20 @@
     `;
   }
 
+  function wokwiPartBadge(cx, y, name, price) {
+    const w = Math.max(108, name.length * 5.6 + price.length * 5.8 + 26);
+    const x = cx - w / 2;
+    const priceW = price.length * 5.8 + 12;
+    return `
+      <g transform="translate(${x.toFixed(1)}, ${y})" filter="url(#pcbShadow)">
+        <rect x="0" y="0" width="${w.toFixed(1)}" height="20" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+        <text x="9" y="13.2" fill="#0f172a" font-size="8.5" font-weight="800" font-family="sans-serif">${name}</text>
+        <rect x="${(w - priceW - 3).toFixed(1)}" y="3" width="${priceW.toFixed(1)}" height="14" rx="7" fill="#dcfce7"/>
+        <text x="${(w - priceW / 2 - 3).toFixed(1)}" y="12.8" text-anchor="middle" fill="#15803d" font-size="8" font-weight="800" font-family="monospace">${price}</text>
+      </g>
+    `;
+  }
+
   function wokwiLed(x, y, fill, glow, label) {
     return `
       <g transform="translate(${x}, ${y})">
@@ -2065,12 +2079,12 @@
         <path d="M4,24 V12 A8,8 0 0,1 20,12 V24 Z" fill="${fill}" stroke="#334155" stroke-width="0.9"/>
         <rect x="2" y="22" width="20" height="4" rx="1.5" fill="${fill}" stroke="#334155" stroke-width="0.8"/>
         <ellipse cx="9" cy="11" rx="2" ry="4" fill="#ffffff" opacity="0.65"/>
-        <text x="12" y="54" text-anchor="middle" fill="#1e293b" font-size="9.5" font-weight="800" font-family="sans-serif">${label}</text>
+        ${label ? `<text x="30" y="18" fill="#1e293b" font-size="9" font-weight="800" font-family="sans-serif">${label}</text>` : ''}
       </g>
     `;
   }
 
-  function lightWiringFrame(title, drawingNo, bodySvg) {
+  function lightWiringFrame(title, drawingNo, bodySvg, totalText = '') {
     return `
       <svg viewBox="0 0 740 420" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -2092,9 +2106,13 @@
         <!-- Top Clean Title Header -->
         <rect x="0" y="0" width="740" height="40" fill="#ffffff"/>
         <line x1="0" y1="40" x2="740" y2="40" stroke="#d1d5db" stroke-width="1"/>
-        <text x="18" y="25" fill="#0f172a" font-size="13.5" font-weight="800" font-family="sans-serif">${title}</text>
-        <rect x="602" y="9" width="120" height="22" rx="11" fill="#eff6ff" stroke="#bfdbfe"/>
-        <text x="662" y="24" text-anchor="middle" fill="#1d4ed8" font-size="10" font-weight="700" font-family="monospace">${drawingNo}</text>
+        <text x="18" y="25" fill="#0f172a" font-size="13" font-weight="800" font-family="sans-serif">${title}</text>
+        ${totalText ? `
+          <rect x="488" y="9" width="114" height="22" rx="11" fill="#dcfce7" stroke="#86efac"/>
+          <text x="545" y="24" text-anchor="middle" fill="#15803d" font-size="10" font-weight="800" font-family="monospace">${totalText}</text>
+        ` : ''}
+        <rect x="610" y="9" width="112" height="22" rx="11" fill="#eff6ff" stroke="#bfdbfe"/>
+        <text x="666" y="24" text-anchor="middle" fill="#1d4ed8" font-size="10" font-weight="700" font-family="monospace">${drawingNo}</text>
         ${bodySvg}
         <!-- Wire Color Legend Footer -->
         <g transform="translate(18, 384)">
@@ -2125,39 +2143,30 @@
       steps: [],
       svg: lightWiringFrame('Smart Lighting & Fan — Hardware Wiring (Wokwi Verified)', 'ESP32-SL-001', `
         <!-- Wires routed cleanly behind/between PCBs -->
-        <!-- Red 5V Power Rail: ESP 5V -> PIR + & both Relay VCC & COM -->
-        <path d="M215,342 H88 V152" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M215,342 H88 V162" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-linejoin="round"/>
         <path d="M215,342 H494 V123" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-linejoin="round"/>
         <path d="M366,342 V257 H385" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-linejoin="round"/>
         <path d="M366,257 V114 H385" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-linejoin="round"/>
         <path d="M494,266 H484" fill="none" stroke="#dc2626" stroke-width="2.6"/>
 
-        <!-- Black GND Rail: ESP GND -> PIR -, both Relay GND, and both LED cathodes -->
-        <path d="M215,308 H108 V152" fill="none" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M215,308 H108 V162" fill="none" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
         <path d="M311,179 H604 V134" fill="none" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
         <path d="M604,179 V278" fill="none" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
         <path d="M358,179 V123 H385" fill="none" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
         <path d="M358,179 V266 H385" fill="none" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
 
-        <!-- Yellow PIR OUT -> ESP32 GPIO 13 -->
-        <path d="M98,152 V322 H215" fill="none" stroke="#eab308" stroke-width="2.8" stroke-linejoin="round"/>
-
-        <!-- Green GPIO 26 -> Bulb Relay IN -->
+        <path d="M98,162 V322 H215" fill="none" stroke="#eab308" stroke-width="2.8" stroke-linejoin="round"/>
         <path d="M215,274 H374 V132 H385" fill="none" stroke="#16a34a" stroke-width="2.8" stroke-linejoin="round"/>
-
-        <!-- Blue GPIO 27 -> Fan Relay IN -->
         <path d="M215,286 H385 V275" fill="none" stroke="#2563eb" stroke-width="2.8" stroke-linejoin="round"/>
 
-        <!-- Orange Bulb Relay NO -> 220R -> Yellow BULB LED -->
         <path d="M484,135 H566" fill="none" stroke="#f97316" stroke-width="2.8" stroke-linejoin="round"/>
         <path d="M612,135 H626 V122 H612" fill="none" stroke="#f97316" stroke-width="2.4" stroke-linejoin="round"/>
 
-        <!-- Cyan Fan Relay NO -> 220R -> Cyan 5V FAN LED -->
         <path d="M484,278 H566" fill="none" stroke="#06b6d4" stroke-width="2.8" stroke-linejoin="round"/>
         <path d="M612,278 H626 V265 H612" fill="none" stroke="#06b6d4" stroke-width="2.4" stroke-linejoin="round"/>
 
         <!-- PIR HC-SR501 Module (Top Left) -->
-        <g transform="translate(56, 62)" filter="url(#pcbShadow)">
+        <g transform="translate(56, 72)" filter="url(#pcbShadow)">
           <rect x="0" y="0" width="84" height="76" rx="4" fill="#1e3a6e" stroke="#172554" stroke-width="1.2"/>
           <rect x="12" y="8" width="60" height="54" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
           <circle cx="42" cy="35" r="24" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
@@ -2169,7 +2178,6 @@
           <line x1="32" y1="76" x2="32" y2="90" stroke="#9ca3af" stroke-width="2.2"/>
           <line x1="42" y1="76" x2="42" y2="90" stroke="#9ca3af" stroke-width="2.2"/>
           <line x1="52" y1="76" x2="52" y2="90" stroke="#9ca3af" stroke-width="2.2"/>
-          <text x="42" y="-6" text-anchor="middle" fill="#1e293b" font-size="9.5" font-weight="800" font-family="sans-serif">PIR HC-SR501</text>
         </g>
 
         <!-- Realistic ESP32 DevKit -->
@@ -2181,11 +2189,19 @@
 
         <!-- Bulb & Fan Resistors + LEDs -->
         ${wokwiResistor(566, 129)}
-        ${wokwiLed(596, 86, '#facc15', '#fde047', 'BULB')}
+        ${wokwiLed(596, 86, '#facc15', '#fde047', '')}
 
         ${wokwiResistor(566, 272)}
-        ${wokwiLed(596, 229, '#22d3ee', '#67e8f9', '5V FAN')}
-      `)
+        ${wokwiLed(596, 229, '#22d3ee', '#67e8f9', '')}
+
+        <!-- Shopping & Budget Callout Badges -->
+        ${wokwiPartBadge(98, 46, '1× PIR HC-SR501', 'Rs. 250')}
+        ${wokwiPartBadge(263, 102, '1× ESP32 DevKit', 'Rs. 850')}
+        ${wokwiPartBadge(433, 66, '2× 5V Relay (Module)', 'Rs. 420')}
+        ${wokwiPartBadge(634, 58, '1× 5V LED Bulb', 'Rs. 150')}
+        ${wokwiPartBadge(634, 200, '1× Mini 5V Fan', 'Rs. 200')}
+        ${wokwiPartBadge(598, 354, '+ Breadboard & Jumpers', 'Rs. 450')}
+      `, 'Total: Rs. 2,320')
     },
     kristina: {
       title: 'ESP32 Smart Door Access & Security System',
@@ -2201,9 +2217,9 @@
       steps: [],
       svg: lightWiringFrame('Smart Door Access & Security — Hardware Wiring', 'ESP32-SD-002', `
         <!-- Wires -->
-        <path d="M126,154 V198 H215" fill="none" stroke="#eab308" stroke-width="2.6" stroke-linejoin="round"/>
-        <path d="M114,154 V210 H215" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M138,154 V222 H215" fill="none" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M126,162 V198 H215" fill="none" stroke="#eab308" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M114,162 V210 H215" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M138,162 V222 H215" fill="none" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
         <path d="M126,280 H215" fill="none" stroke="#7c3aed" stroke-width="2.8" stroke-linejoin="round"/>
         <path d="M311,198 H420 V112 H454" fill="none" stroke="#2563eb" stroke-width="2.8" stroke-linejoin="round"/>
         <path d="M311,222 H436 V126 H454" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linejoin="round"/>
@@ -2212,55 +2228,52 @@
         <path d="M311,179 H406 V336 H478" fill="none" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
 
         <!-- RFID-RC522 Blue PCB (Top Left) -->
-        <g transform="translate(52, 62)" filter="url(#pcbShadow)">
-          <rect x="0" y="0" width="108" height="82" rx="4" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="1.2"/>
-          <rect x="14" y="12" width="80" height="46" rx="4" fill="none" stroke="#bfdbfe" stroke-width="1.6"/>
-          <rect x="22" y="19" width="64" height="32" rx="3" fill="none" stroke="#bfdbfe" stroke-width="1.2"/>
-          <text x="54" y="39" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">RFID-RC522</text>
-          <text x="54" y="72" text-anchor="middle" fill="#fde047" font-size="7.5" font-weight="700" font-family="monospace">3.3V · SPI BUS</text>
-          <line x1="62" y1="82" x2="62" y2="94" stroke="#9ca3af" stroke-width="2"/>
-          <line x1="74" y1="82" x2="74" y2="94" stroke="#9ca3af" stroke-width="2"/>
-          <line x1="86" y1="82" x2="86" y2="94" stroke="#9ca3af" stroke-width="2"/>
+        <g transform="translate(52, 72)" filter="url(#pcbShadow)">
+          <rect x="0" y="0" width="108" height="80" rx="4" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="1.2"/>
+          <rect x="14" y="12" width="80" height="44" rx="4" fill="none" stroke="#bfdbfe" stroke-width="1.6"/>
+          <rect x="22" y="19" width="64" height="30" rx="3" fill="none" stroke="#bfdbfe" stroke-width="1.2"/>
+          <text x="54" y="38" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">RFID-RC522</text>
+          <text x="54" y="70" text-anchor="middle" fill="#fde047" font-size="7.5" font-weight="700" font-family="monospace">3.3V · SPI BUS</text>
+          <line x1="62" y1="80" x2="62" y2="92" stroke="#9ca3af" stroke-width="2"/>
+          <line x1="74" y1="80" x2="74" y2="92" stroke="#9ca3af" stroke-width="2"/>
+          <line x1="86" y1="80" x2="86" y2="92" stroke="#9ca3af" stroke-width="2"/>
         </g>
 
         <!-- 4x4 Matrix Keypad (Bottom Left) -->
-        <g transform="translate(46, 224)" filter="url(#pcbShadow)">
-          <rect x="0" y="0" width="84" height="106" rx="6" fill="#18181b" stroke="#3f3f46" stroke-width="1.2"/>
-          <text x="42" y="15" text-anchor="middle" fill="#e2e8f0" font-size="8" font-weight="800" font-family="sans-serif">4x4 KEYPAD</text>
-          <g fill="#2563eb" font-size="7" font-weight="800" font-family="monospace" text-anchor="middle">
-            <rect x="8" y="22" width="14" height="14" rx="2"/><rect x="26" y="22" width="14" height="14" rx="2"/><rect x="44" y="22" width="14" height="14" rx="2"/>
-            <rect x="8" y="40" width="14" height="14" rx="2"/><rect x="26" y="40" width="14" height="14" rx="2"/><rect x="44" y="40" width="14" height="14" rx="2"/>
-            <rect x="8" y="58" width="14" height="14" rx="2"/><rect x="26" y="58" width="14" height="14" rx="2"/><rect x="44" y="58" width="14" height="14" rx="2"/>
-            <rect x="8" y="76" width="14" height="14" rx="2"/><rect x="26" y="76" width="14" height="14" rx="2"/><rect x="44" y="76" width="14" height="14" rx="2"/>
+        <g transform="translate(46, 240)" filter="url(#pcbShadow)">
+          <rect x="0" y="0" width="84" height="104" rx="6" fill="#18181b" stroke="#3f3f46" stroke-width="1.2"/>
+          <text x="42" y="14" text-anchor="middle" fill="#e2e8f0" font-size="8" font-weight="800" font-family="sans-serif">4x4 KEYPAD</text>
+          <g fill="#2563eb">
+            <rect x="8" y="21" width="14" height="14" rx="2"/><rect x="26" y="21" width="14" height="14" rx="2"/><rect x="44" y="21" width="14" height="14" rx="2"/>
+            <rect x="8" y="39" width="14" height="14" rx="2"/><rect x="26" y="39" width="14" height="14" rx="2"/><rect x="44" y="39" width="14" height="14" rx="2"/>
+            <rect x="8" y="57" width="14" height="14" rx="2"/><rect x="26" y="57" width="14" height="14" rx="2"/><rect x="44" y="57" width="14" height="14" rx="2"/>
+            <rect x="8" y="75" width="14" height="14" rx="2"/><rect x="26" y="75" width="14" height="14" rx="2"/><rect x="44" y="75" width="14" height="14" rx="2"/>
           </g>
           <g fill="#dc2626">
-            <rect x="62" y="22" width="14" height="14" rx="2"/><rect x="62" y="40" width="14" height="14" rx="2"/>
-            <rect x="62" y="58" width="14" height="14" rx="2"/><rect x="62" y="76" width="14" height="14" rx="2"/>
+            <rect x="62" y="21" width="14" height="14" rx="2"/><rect x="62" y="39" width="14" height="14" rx="2"/>
+            <rect x="62" y="57" width="14" height="14" rx="2"/><rect x="62" y="75" width="14" height="14" rx="2"/>
           </g>
-          <text x="42" y="101" text-anchor="middle" fill="#a78bfa" font-size="7" font-weight="700" font-family="monospace">PIN 1234</text>
+          <text x="42" y="99" text-anchor="middle" fill="#a78bfa" font-size="7" font-weight="700" font-family="monospace">PIN 1234</text>
         </g>
 
         <!-- Realistic ESP32 -->
         ${wokwiEsp32(212, 130, [[1, 'SPI', '#eab308'], [9, 'KEYPAD', '#7c3aed']], [[0, 'GND', '#111827'], [2, 'I2C', '#2563eb'], [7, 'IO 13', '#f97316'], [11, 'IO 16', '#dc2626']])}
 
         <!-- 16x2 I2C LCD Module (Top Right) -->
-        <g transform="translate(454, 68)" filter="url(#pcbShadow)">
-          <rect x="0" y="0" width="218" height="82" rx="5" fill="#15803d" stroke="#14532d" stroke-width="1.4"/>
-          <rect x="14" y="14" width="190" height="54" rx="3" fill="#1d4ed8" stroke="#0f172a" stroke-width="2"/>
-          <text x="109" y="37" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700" font-family="monospace">SCAN RFID / PIN</text>
-          <text x="109" y="56" text-anchor="middle" fill="#bae6fd" font-size="9.5" font-weight="700" font-family="monospace">DOOR: LOCKED</text>
-          <text x="109" y="-6" text-anchor="middle" fill="#1e293b" font-size="9.5" font-weight="800" font-family="sans-serif">16x2 I2C LCD (SDA 21 / SCL 22)</text>
+        <g transform="translate(454, 76)" filter="url(#pcbShadow)">
+          <rect x="0" y="0" width="218" height="80" rx="5" fill="#15803d" stroke="#14532d" stroke-width="1.4"/>
+          <rect x="14" y="14" width="190" height="52" rx="3" fill="#1d4ed8" stroke="#0f172a" stroke-width="2"/>
+          <text x="109" y="36" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700" font-family="monospace">SCAN RFID / PIN</text>
+          <text x="109" y="54" text-anchor="middle" fill="#bae6fd" font-size="9.5" font-weight="700" font-family="monospace">DOOR: LOCKED</text>
         </g>
 
         <!-- SG90 Blue Servo Motor (Mid Right) -->
-        <g transform="translate(454, 210)" filter="url(#pcbShadow)">
+        <g transform="translate(454, 206)" filter="url(#pcbShadow)">
           <rect x="0" y="12" width="110" height="50" rx="5" fill="#2563eb" stroke="#1d4ed8" stroke-width="1.2"/>
           <rect x="10" y="4" width="90" height="10" rx="2" fill="#1d4ed8"/>
           <text x="55" y="41" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" font-family="sans-serif">SG90 SERVO</text>
-          <!-- White Servo Horn -->
           <rect x="96" y="29" width="66" height="14" rx="7" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
           <circle cx="104" cy="36" r="5" fill="#cbd5e1" stroke="#475569" stroke-width="1"/>
-          <text x="55" y="76" text-anchor="middle" fill="#1e293b" font-size="9" font-weight="800" font-family="sans-serif">DOOR LOCK ACTUATOR</text>
         </g>
 
         <!-- Active Piezo Buzzer (Bottom Right) -->
@@ -2268,10 +2281,16 @@
           <circle cx="28" cy="28" r="24" fill="#18181b" stroke="#3f3f46" stroke-width="2"/>
           <circle cx="28" cy="28" r="7" fill="#cbd5e1"/>
           <text x="28" y="14" text-anchor="middle" fill="#ef4444" font-size="9" font-weight="800" font-family="monospace">+</text>
-          <text x="110" y="26" fill="#1e293b" font-size="10" font-weight="800" font-family="sans-serif">5V PIEZO BUZZER</text>
-          <text x="110" y="40" fill="#dc2626" font-size="8.5" font-weight="700" font-family="monospace">3-Fail Alarm Beep</text>
         </g>
-      `)
+
+        <!-- Shopping & Budget Callout Badges -->
+        ${wokwiPartBadge(106, 46, '1× RFID-RC522 + Cards', 'Rs. 320')}
+        ${wokwiPartBadge(94, 352, '1× 4x4 Keypad', 'Rs. 200')}
+        ${wokwiPartBadge(263, 102, '1× ESP32 DevKit', 'Shared')}
+        ${wokwiPartBadge(563, 50, '1× 16x2 I2C LCD', 'Rs. 450')}
+        ${wokwiPartBadge(542, 180, '1× SG90 Lock Servo', 'Rs. 280')}
+        ${wokwiPartBadge(606, 322, '1× 5V Piezo Buzzer', 'Rs. 120')}
+      `, 'Parts: Rs. 1,370')
     },
     babin: {
       title: 'Automated Vehicle Gate Prototype',
@@ -2287,17 +2306,17 @@
       steps: [],
       svg: lightWiringFrame('Automated Vehicle Gate — Hardware Wiring', 'ESP32-AG-003', `
         <!-- Wires -->
-        <path d="M98,144 V212 H215" fill="none" stroke="#eab308" stroke-width="2.6" stroke-linejoin="round"/>
-        <path d="M112,144 V224 H215" fill="none" stroke="#f59e0b" stroke-width="2.6" stroke-linejoin="round"/>
-        <path d="M84,144 V342 H215" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M126,144 V320 H215" fill="none" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M98,150 V212 H215" fill="none" stroke="#eab308" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M112,150 V224 H215" fill="none" stroke="#f59e0b" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M84,150 V342 H215" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M126,150 V320 H215" fill="none" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
         <path d="M126,284 H215" fill="none" stroke="#16a34a" stroke-width="2.8" stroke-linejoin="round"/>
         <path d="M311,236 H458 V142" fill="none" stroke="#f97316" stroke-width="3" stroke-linejoin="round"/>
         <path d="M530,276 V182" fill="none" stroke="#dc2626" stroke-width="3"/>
         <path d="M311,179 H428 V310 H470" fill="none" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
 
         <!-- HC-SR04 Ultrasonic Sensor PCB (Top Left) -->
-        <g transform="translate(44, 68)" filter="url(#pcbShadow)">
+        <g transform="translate(44, 74)" filter="url(#pcbShadow)">
           <rect x="0" y="0" width="122" height="62" rx="4" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="1.2"/>
           <circle cx="32" cy="31" r="21" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
           <circle cx="32" cy="31" r="14" fill="#94a3b8"/>
@@ -2307,18 +2326,16 @@
           <line x1="54" y1="62" x2="54" y2="76" stroke="#9ca3af" stroke-width="2"/>
           <line x1="68" y1="62" x2="68" y2="76" stroke="#9ca3af" stroke-width="2"/>
           <line x1="82" y1="62" x2="82" y2="76" stroke="#9ca3af" stroke-width="2"/>
-          <text x="61" y="-6" text-anchor="middle" fill="#1e293b" font-size="9.5" font-weight="800" font-family="sans-serif">HC-SR04 ULTRASONIC</text>
         </g>
 
         <!-- IR Obstacle Sensor PCB (Bottom Left) -->
-        <g transform="translate(46, 250)" filter="url(#pcbShadow)">
+        <g transform="translate(46, 258)" filter="url(#pcbShadow)">
           <rect x="0" y="0" width="96" height="52" rx="4" fill="#0369a1" stroke="#0c4a6e" stroke-width="1.2"/>
           <circle cx="16" cy="18" r="6" fill="#f8fafc" stroke="#94a3b8" stroke-width="1"/>
           <circle cx="16" cy="34" r="6" fill="#18181b" stroke="#475569" stroke-width="1"/>
           <rect x="38" y="14" width="20" height="20" rx="2" fill="#2563eb" stroke="#93c5fd" stroke-width="1"/>
           <circle cx="48" cy="24" r="5" fill="#e2e8f0"/>
           <text x="48" y="46" text-anchor="middle" fill="#ffffff" font-size="7.5" font-weight="800" font-family="monospace">IR SAFETY</text>
-          <text x="48" y="-6" text-anchor="middle" fill="#1e293b" font-size="9" font-weight="800" font-family="sans-serif">IR EXIT SENSOR</text>
         </g>
 
         <!-- Realistic ESP32 -->
@@ -2329,7 +2346,6 @@
           <rect x="0" y="14" width="128" height="84" rx="6" fill="#18181b" stroke="#3f3f46" stroke-width="1.5"/>
           <rect x="14" y="28" width="100" height="30" rx="3" fill="#27272a" stroke="#52525b" stroke-width="1"/>
           <text x="64" y="47" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="800" font-family="sans-serif">MG995 SERVO</text>
-          <!-- Red/White Gate Boom Arm -->
           <line x1="112" y1="36" x2="232" y2="6" stroke="#dc2626" stroke-width="10" stroke-linecap="round"/>
           <line x1="112" y1="36" x2="232" y2="6" stroke="#ffffff" stroke-width="10" stroke-dasharray="12 12" stroke-linecap="round"/>
           <circle cx="112" cy="36" r="8" fill="#eab308" stroke="#18181b" stroke-width="2"/>
@@ -2338,12 +2354,19 @@
 
         <!-- External 5V 2A Power Supply Brick (Bottom Right) -->
         <g transform="translate(470, 274)" filter="url(#pcbShadow)">
-          <rect x="0" y="0" width="166" height="72" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
-          <rect x="10" y="10" width="146" height="52" rx="4" fill="#1e293b"/>
-          <text x="83" y="33" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="800" font-family="monospace">5V 2A ADAPTER</text>
-          <text x="83" y="50" text-anchor="middle" fill="#cbd5e1" font-size="8.5" font-weight="700" font-family="sans-serif">Dedicated Servo Power + GND</text>
+          <rect x="0" y="0" width="166" height="68" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+          <rect x="10" y="10" width="146" height="48" rx="4" fill="#1e293b"/>
+          <text x="83" y="31" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="800" font-family="monospace">5V 2A ADAPTER</text>
+          <text x="83" y="47" text-anchor="middle" fill="#cbd5e1" font-size="8.5" font-weight="700" font-family="sans-serif">Dedicated Servo Power + GND</text>
         </g>
-      `)
+
+        <!-- Shopping & Budget Callout Badges -->
+        ${wokwiPartBadge(105, 48, '1× HC-SR04 Ultrasonic', 'Rs. 220')}
+        ${wokwiPartBadge(98, 232, '1× IR Obstacle Sensor', 'Rs. 150')}
+        ${wokwiPartBadge(263, 102, '1× ESP32 DevKit', 'Shared')}
+        ${wokwiPartBadge(520, 62, '1× MG995 Gate Servo', 'Rs. 550')}
+        ${wokwiPartBadge(553, 348, '1× 5V 2A Adapter', 'Rs. 350')}
+      `, 'Total: Rs. 1,270')
     },
     manita: {
       title: 'Electricity Monitoring Prototype',
@@ -2361,8 +2384,8 @@
         <!-- Wires -->
         <path d="M148,118 H186 V206 H215" fill="none" stroke="#eab308" stroke-width="2.8" stroke-linejoin="round"/>
         <path d="M148,284 H215" fill="none" stroke="#16a34a" stroke-width="2.8" stroke-linejoin="round"/>
-        <path d="M112,150 V342 H215" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M124,150 V320 H215" fill="none" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M112,154 V342 H215" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M124,154 V320 H215" fill="none" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
         <path d="M311,222 H374 V134 H394" fill="none" stroke="#f97316" stroke-width="2.8" stroke-linejoin="round"/>
         <path d="M311,179 H364 V125 H394" fill="none" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
         <path d="M311,342 H352 V116 H394" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linejoin="round"/>
@@ -2370,24 +2393,22 @@
         <path d="M500,124 H638 V246" fill="none" stroke="#2563eb" stroke-width="2.6" stroke-linejoin="round"/>
 
         <!-- ZMPT101B Blue PCB (Top Left) -->
-        <g transform="translate(42, 74)" filter="url(#pcbShadow)">
+        <g transform="translate(42, 78)" filter="url(#pcbShadow)">
           <rect x="0" y="0" width="112" height="76" rx="4" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="1.2"/>
           <rect x="12" y="14" width="38" height="38" rx="3" fill="#0284c7" stroke="#bae6fd" stroke-width="1"/>
           <text x="31" y="37" text-anchor="middle" fill="#ffffff" font-size="7.5" font-weight="800" font-family="sans-serif">XFMR</text>
           <rect x="64" y="18" width="22" height="22" rx="2" fill="#2563eb" stroke="#93c5fd" stroke-width="1"/>
           <circle cx="75" cy="29" r="5" fill="#eab308"/>
           <text x="56" y="67" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="800" font-family="monospace">ZMPT101B AC</text>
-          <text x="56" y="-6" text-anchor="middle" fill="#1e293b" font-size="9" font-weight="800" font-family="sans-serif">VOLTAGE SENSOR</text>
         </g>
 
         <!-- ACS712 20A Blue PCB (Bottom Left) -->
-        <g transform="translate(42, 246)" filter="url(#pcbShadow)">
+        <g transform="translate(42, 250)" filter="url(#pcbShadow)">
           <rect x="0" y="0" width="112" height="68" rx="4" fill="#0284c7" stroke="#0369a1" stroke-width="1.2"/>
           <rect x="10" y="14" width="26" height="40" rx="2" fill="#16a34a" stroke="#14532d" stroke-width="1"/>
           <circle cx="23" cy="25" r="4" fill="#cbd5e1"/><circle cx="23" cy="43" r="4" fill="#cbd5e1"/>
           <rect x="52" y="22" width="26" height="22" rx="2" fill="#18181b"/>
           <text x="65" y="58" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="800" font-family="monospace">ACS712 20A</text>
-          <text x="56" y="-6" text-anchor="middle" fill="#1e293b" font-size="9" font-weight="800" font-family="sans-serif">CURRENT SENSOR</text>
         </g>
 
         <!-- Realistic ESP32 -->
@@ -2398,14 +2419,21 @@
 
         <!-- Enclosed Test Load & NEA Meter Box (Bottom Right) -->
         <g transform="translate(486, 246)" filter="url(#pcbShadow)">
-          <rect x="0" y="0" width="196" height="96" rx="8" fill="#ffffff" stroke="#f59e0b" stroke-width="2"/>
-          <rect x="12" y="12" width="172" height="42" rx="5" fill="#0f172a"/>
-          <text x="98" y="31" text-anchor="middle" fill="#4ade80" font-size="11.5" font-weight="800" font-family="monospace">228V · 1.84A · 420W</text>
-          <text x="98" y="47" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-weight="700" font-family="monospace">NEA LIVE BILL MONITOR</text>
-          <text x="98" y="74" text-anchor="middle" fill="#b45309" font-size="9.5" font-weight="800" font-family="sans-serif">ENCLOSED TEST LOAD</text>
-          <text x="98" y="88" text-anchor="middle" fill="#dc2626" font-size="8" font-weight="700" font-family="sans-serif">Insulated Acrylic Box Required</text>
+          <rect x="0" y="0" width="196" height="92" rx="8" fill="#ffffff" stroke="#f59e0b" stroke-width="2"/>
+          <rect x="12" y="12" width="172" height="40" rx="5" fill="#0f172a"/>
+          <text x="98" y="30" text-anchor="middle" fill="#4ade80" font-size="11.5" font-weight="800" font-family="monospace">228V · 1.84A · 420W</text>
+          <text x="98" y="45" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-weight="700" font-family="monospace">NEA LIVE BILL MONITOR</text>
+          <text x="98" y="72" text-anchor="middle" fill="#b45309" font-size="9.5" font-weight="800" font-family="sans-serif">ENCLOSED TEST LOAD</text>
+          <text x="98" y="85" text-anchor="middle" fill="#dc2626" font-size="8" font-weight="700" font-family="sans-serif">Insulated Acrylic Box Required</text>
         </g>
-      `)
+
+        <!-- Shopping & Budget Callout Badges -->
+        ${wokwiPartBadge(102, 52, '1× ZMPT101B Sensor', 'Rs. 450')}
+        ${wokwiPartBadge(102, 224, '1× ACS712 20A Sensor', 'Rs. 400')}
+        ${wokwiPartBadge(263, 102, '1× ESP32 DevKit', 'Shared')}
+        ${wokwiPartBadge(451, 68, '1× 1-CH 5V Relay', 'Rs. 150')}
+        ${wokwiPartBadge(584, 346, 'Terminals & AC Wires', 'Rs. 180')}
+      `, 'Total: Rs. 1,180')
     },
     yujal: {
       title: 'Fire & Smoke Detection Prototype',
@@ -2421,60 +2449,65 @@
       steps: [],
       svg: lightWiringFrame('Fire & Smoke Detection — Hardware Wiring', 'ESP32-FD-005', `
         <!-- Wires -->
-        <path d="M104,154 V212 H215" fill="none" stroke="#eab308" stroke-width="2.8" stroke-linejoin="round"/>
-        <path d="M88,154 V342 H215" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M120,154 V318 H215" fill="none" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M104,160 V212 H215" fill="none" stroke="#eab308" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M88,160 V342 H215" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M120,160 V318 H215" fill="none" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
         <path d="M132,298 H215" fill="none" stroke="#dc2626" stroke-width="2.8" stroke-linejoin="round"/>
         <path d="M311,179 H604 V288" fill="none" stroke="#111827" stroke-width="2.5" stroke-linejoin="round"/>
-        <path d="M498,179 V146" fill="none" stroke="#111827" stroke-width="2.4"/>
-        <path d="M311,214 H478 V146" fill="none" stroke="#dc2626" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M498,179 V152" fill="none" stroke="#111827" stroke-width="2.4"/>
+        <path d="M311,214 H478 V152" fill="none" stroke="#dc2626" stroke-width="2.8" stroke-linejoin="round"/>
         <path d="M311,246 H554" fill="none" stroke="#f97316" stroke-width="2.8" stroke-linejoin="round"/>
         <path d="M311,290 H554" fill="none" stroke="#16a34a" stroke-width="2.8" stroke-linejoin="round"/>
 
         <!-- MQ-2 Gas & Smoke Sensor PCB (Top Left) -->
-        <g transform="translate(50, 62)" filter="url(#pcbShadow)">
-          <rect x="0" y="0" width="108" height="80" rx="4" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="1.2"/>
-          <circle cx="54" cy="36" r="26" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
-          <circle cx="54" cy="36" r="19" fill="#94a3b8" stroke="#64748b" stroke-width="1" stroke-dasharray="2 2"/>
+        <g transform="translate(50, 72)" filter="url(#pcbShadow)">
+          <rect x="0" y="0" width="108" height="78" rx="4" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="1.2"/>
+          <circle cx="54" cy="36" r="25" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+          <circle cx="54" cy="36" r="18" fill="#94a3b8" stroke="#64748b" stroke-width="1" stroke-dasharray="2 2"/>
           <text x="54" y="40" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="800" font-family="monospace">MQ-2</text>
-          <line x1="38" y1="80" x2="38" y2="94" stroke="#9ca3af" stroke-width="2.2"/>
-          <line x1="54" y1="80" x2="54" y2="94" stroke="#9ca3af" stroke-width="2.2"/>
-          <line x1="70" y1="80" x2="70" y2="94" stroke="#9ca3af" stroke-width="2.2"/>
-          <text x="54" y="-6" text-anchor="middle" fill="#1e293b" font-size="9.5" font-weight="800" font-family="sans-serif">MQ-2 SMOKE / LPG</text>
+          <line x1="38" y1="78" x2="38" y2="90" stroke="#9ca3af" stroke-width="2.2"/>
+          <line x1="54" y1="78" x2="54" y2="90" stroke="#9ca3af" stroke-width="2.2"/>
+          <line x1="70" y1="78" x2="70" y2="90" stroke="#9ca3af" stroke-width="2.2"/>
         </g>
 
         <!-- 9V Backup Battery (Bottom Left) -->
         <g transform="translate(52, 248)" filter="url(#pcbShadow)">
-          <rect x="0" y="10" width="82" height="90" rx="5" fill="#18181b" stroke="#3f3f46" stroke-width="1.4"/>
-          <rect x="0" y="10" width="82" height="28" rx="4" fill="#d97706"/>
+          <rect x="0" y="10" width="82" height="86" rx="5" fill="#18181b" stroke="#3f3f46" stroke-width="1.4"/>
+          <rect x="0" y="10" width="82" height="26" rx="4" fill="#d97706"/>
           <rect x="18" y="2" width="14" height="10" rx="2" fill="#cbd5e1"/>
           <rect x="50" y="2" width="14" height="10" rx="2" fill="#cbd5e1"/>
-          <text x="41" y="29" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" font-family="sans-serif">9V</text>
-          <text x="41" y="64" text-anchor="middle" fill="#fde047" font-size="9.5" font-weight="800" font-family="sans-serif">BACKUP</text>
-          <text x="41" y="80" text-anchor="middle" fill="#94a3b8" font-size="7.5" font-weight="700" font-family="monospace">FAIL-SAFE</text>
+          <text x="41" y="27" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" font-family="sans-serif">9V</text>
+          <text x="41" y="61" text-anchor="middle" fill="#fde047" font-size="9.5" font-weight="800" font-family="sans-serif">BACKUP</text>
+          <text x="41" y="77" text-anchor="middle" fill="#94a3b8" font-size="7.5" font-weight="700" font-family="monospace">FAIL-SAFE</text>
         </g>
 
         <!-- Realistic ESP32 -->
         ${wokwiEsp32(212, 130, [[2, 'IO 36', '#eab308'], [13, '5V', '#dc2626']], [[0, 'GND', '#111827'], [3, 'IO 16', '#dc2626'], [6, 'IO 17', '#f97316'], [10, 'IO 4', '#16a34a']])}
 
         <!-- Active 5V Piezo Buzzer (Top Right) -->
-        <g transform="translate(454, 72)" filter="url(#pcbShadow)">
-          <circle cx="34" cy="34" r="30" fill="#18181b" stroke="#ef4444" stroke-width="2.5"/>
-          <circle cx="34" cy="34" r="9" fill="#e2e8f0"/>
+        <g transform="translate(454, 78)" filter="url(#pcbShadow)">
+          <circle cx="34" cy="34" r="28" fill="#18181b" stroke="#ef4444" stroke-width="2.5"/>
+          <circle cx="34" cy="34" r="8" fill="#e2e8f0"/>
           <text x="34" y="17" text-anchor="middle" fill="#ef4444" font-size="10" font-weight="800" font-family="monospace">+</text>
-          <line x1="24" y1="64" x2="24" y2="76" stroke="#9ca3af" stroke-width="2.4"/>
-          <line x1="44" y1="64" x2="44" y2="76" stroke="#9ca3af" stroke-width="2.4"/>
-          <text x="34" y="-6" text-anchor="middle" fill="#1e293b" font-size="9.5" font-weight="800" font-family="sans-serif">5V LOUD BUZZER</text>
+          <line x1="24" y1="62" x2="24" y2="74" stroke="#9ca3af" stroke-width="2.4"/>
+          <line x1="44" y1="62" x2="44" y2="74" stroke="#9ca3af" stroke-width="2.4"/>
         </g>
 
         <!-- Red Fire LED + 220R -->
         ${wokwiResistor(554, 240)}
-        ${wokwiLed(596, 198, '#ef4444', '#fca5a5', 'FIRE ALERT')}
+        ${wokwiLed(596, 198, '#ef4444', '#fca5a5', 'FIRE')}
 
         <!-- Green Safe LED + 220R -->
         ${wokwiResistor(554, 284)}
-        ${wokwiLed(596, 294, '#22c55e', '#86efac', 'SAFE LED')}
-      `)
+        ${wokwiLed(596, 294, '#22c55e', '#86efac', 'SAFE')}
+
+        <!-- Shopping & Budget Callout Badges -->
+        ${wokwiPartBadge(104, 46, '1× MQ-2 Smoke/LPG', 'Rs. 350')}
+        ${wokwiPartBadge(98, 352, '1× 9V Battery + Clip', 'Rs. 150')}
+        ${wokwiPartBadge(263, 102, '1× ESP32 DevKit', 'Shared')}
+        ${wokwiPartBadge(488, 52, '1× Active 5V Buzzer', 'Rs. 120')}
+        ${wokwiPartBadge(612, 352, 'LEDs + 220Ω Pack', 'Rs. 150')}
+      `, 'Total: Rs. 770')
     }
   };
 
