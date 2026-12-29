@@ -2430,21 +2430,23 @@ input:focus, select:focus {
   align-items: center;
 }
 
-.bp-add-name {
-  flex: 1;
+.bp-add-form input[type="text"].bp-add-name {
+  flex: 1 1 auto;
+  width: auto;
   min-width: 0;
   font-size: 16px;
 }
 
-.bp-add-price {
-  width: 96px;
-  flex-shrink: 0;
+.bp-add-form input[type="number"].bp-add-price {
+  flex: 0 0 110px;
+  width: 110px;
   font-size: 16px;
 }
 
-.bp-add-btn {
-  flex-shrink: 0;
-  padding: 10px 14px;
+.bp-add-form .bp-add-btn {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 10px 16px;
   white-space: nowrap;
 }
 
@@ -2452,10 +2454,12 @@ input:focus, select:focus {
   .bp-add-form {
     flex-wrap: wrap;
   }
-  .bp-add-name {
+  .bp-add-form input[type="text"].bp-add-name {
     flex: 1 1 100%;
+    width: 100%;
   }
-  .bp-add-price {
-    flex: 1;
+  .bp-add-form input[type="number"].bp-add-price {
+    flex: 1 1 auto;
+    width: auto;
   }
 }
