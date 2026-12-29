@@ -23,6 +23,8 @@
   const homeView = document.getElementById('homeView');
   const memberView = document.getElementById('memberView');
   const blueprintView = document.getElementById('blueprintView');
+  const model3dView = document.getElementById('model3dView');
+  const model3dRoot = document.getElementById('model3dRoot');
   const deadlinesView = document.getElementById('deadlinesView');
   const bpMemberTabs = document.getElementById('bpMemberTabs');
   const bpBlueprintSlot = document.getElementById('bpBlueprintSlot');
@@ -1741,6 +1743,7 @@
   const navHome = document.getElementById('navHome');
   const navAllBuy = document.getElementById('navAllBuy');
   const navBlueprint = document.getElementById('navBlueprint');
+  const navModel3d = document.getElementById('navModel3d');
   const navDeadlines = document.getElementById('navDeadlines');
 
   const identityModal = document.getElementById('identityModal');
@@ -2732,10 +2735,12 @@
     homeView.classList.toggle('hidden', view !== 'home');
     memberView.classList.toggle('hidden', view !== 'member');
     blueprintView.classList.toggle('hidden', view !== 'blueprint');
+    model3dView.classList.toggle('hidden', view !== 'model3d');
     deadlinesView.classList.toggle('hidden', view !== 'deadlines');
 
     navHome.classList.toggle('active', view === 'home' || view === 'member');
     navBlueprint.classList.toggle('active', view === 'blueprint');
+    navModel3d.classList.toggle('active', view === 'model3d');
     navDeadlines.classList.toggle('active', view === 'deadlines');
     backBtn.classList.toggle('hidden', view !== 'member');
 
@@ -2754,6 +2759,9 @@
       }
       headerTitle.textContent = 'Prototype Blueprint';
       headerSubtitle.textContent = 'Simulation · Wiring · Equipment';
+    } else if (view === 'model3d') {
+      headerTitle.textContent = '3D Combined Smart Home';
+      headerSubtitle.textContent = 'All 5 Subsystems · Master Wiring · Complete Budget';
     } else if (view === 'deadlines') {
       headerTitle.textContent = 'Deadlines';
       headerSubtitle.textContent = 'Milestones & due dates';
@@ -3031,11 +3039,483 @@
     });
   }
 
+  const m3dState = {
+    filter: 'all',
+    showWires: true,
+    showPrices: true,
+    lightOn: false,
+    fanOn: false,
+    doorOpen: false,
+    gateOpen: false,
+    overload: false,
+    fireAlarm: false
+  };
+
+  const MASTER_WIRING_ROWS = [
+    { m: 'john', hub: 'ESP32 #1 (Indoor)', device: 'PIR Motion Sensor (HC-SR501)', pins: 'OUT → GPIO 13', power: '5V + GND', wires: '3× F-M' },
+    { m: 'john', hub: 'ESP32 #1 (Indoor)', device: '4-CH 5V Relay (CH1 Bulb / CH2 Fan)', pins: 'IN1 → GPIO 26 · IN2 → GPIO 27', power: '5V + GND', wires: '4× F-M + 6× M-M' },
+    { m: 'john', hub: 'ESP32 #1 (Indoor)', device: '5V LED Bulb + Mini 5V DC Fan', pins: 'Via Relay COM1/NO1 & COM2/NO2', power: '5V 2A Rail + GND', wires: 'Included above' },
+    { m: 'kristina', hub: 'ESP32 #1 (Indoor)', device: 'RFID-RC522 Card Reader', pins: 'SDA 5 · SCK 18 · MOSI 23 · MISO 19', power: '3.3V ONLY + GND', wires: '7× F-M' },
+    { m: 'kristina', hub: 'ESP32 #1 (Indoor)', device: '16x2 LCD Display (I2C)', pins: 'SDA → GPIO 21 · SCL → GPIO 22', power: '5V + GND', wires: '4× F-M' },
+    { m: 'kristina', hub: 'ESP32 #1 (Indoor)', device: '4x4 Matrix Keypad (PIN 1234)', pins: 'Rows/Cols via I2C PCF8574 or GPIO', power: 'Passive / 3.3V', wires: '8× F-M' },
+    { m: 'kristina', hub: 'ESP32 #1 (Indoor)', device: 'SG90 Door Lock Servo', pins: 'PWM Signal → GPIO 15', power: '5V 2A External + GND', wires: '3× M-M' },
+    { m: 'yujal', hub: 'ESP32 #1 (Indoor)', device: 'MQ-2 Smoke & LPG Gas Sensor', pins: 'AO (Analog) → GPIO 36 (VP)', power: '5V + GND', wires: '3× F-M' },
+    { m: 'yujal', hub: 'ESP32 #1 (Indoor)', device: 'Active 5V Buzzer + Red/Green LEDs', pins: 'Buzzer IO 16 · Red IO 17 · Grn IO 4', power: 'GPIO + 220Ω + GND', wires: '5× M-M' },
+    { m: 'yujal', hub: 'ESP32 #1 (Indoor)', device: '9V Backup Battery + Clip', pins: 'Fail-safe alarm / VIN regulator', power: '9V DC Backup', wires: 'Battery clip' },
+    { m: 'babin', hub: 'ESP32 #2 (Gate & Power)', device: 'HC-SR04 Ultrasonic Sensor', pins: 'TRIG → GPIO 12 · ECHO → GPIO 14', power: '5V + GND', wires: '4× F-M' },
+    { m: 'babin', hub: 'ESP32 #2 (Gate & Power)', device: 'IR Exit Obstacle Sensor', pins: 'OUT → GPIO 33', power: '3.3V / 5V + GND', wires: '3× F-M' },
+    { m: 'babin', hub: 'ESP32 #2 (Gate & Power)', device: 'MG995 Gate Servo Motor', pins: 'PWM Signal → GPIO 25', power: '5V 2A Adapter + Common GND', wires: '3× M-M' },
+    { m: 'manita', hub: 'ESP32 #2 (Gate & Power)', device: 'ZMPT101B AC Voltage Sensor', pins: 'OUT → GPIO 34 (ADC1)', power: '5V + GND (Insulated Box)', wires: '3× F-M' },
+    { m: 'manita', hub: 'ESP32 #2 (Gate & Power)', device: 'ACS712 20A Current Sensor', pins: 'OUT → GPIO 35 (ADC1)', power: '5V + GND (In series w/ load)', wires: '3× F-M + AC wire' },
+    { m: 'manita', hub: 'ESP32 #2 (Gate & Power)', device: '1-CH 5V Cutoff Relay', pins: 'IN → GPIO 32', power: '5V + GND (Trips >1800W)', wires: '3× F-M' }
+  ];
+
+  function renderModel3d() {
+    if (!appState || !model3dRoot) return;
+    const members = appState.members || [];
+    const subtotals = {};
+    let grandTotal = 0;
+    let boughtTotal = 0;
+    let totalItems = 0;
+    let boughtItems = 0;
+    members.forEach(m => {
+      const sub = m.items.reduce((s, i) => s + (Number(i.price) || 0), 0);
+      const bSub = m.items.filter(i => i.bought).reduce((s, i) => s + (Number(i.price) || 0), 0);
+      subtotals[m.id] = sub;
+      grandTotal += sub;
+      boughtTotal += bSub;
+      totalItems += m.items.length;
+      boughtItems += m.items.filter(i => i.bought).length;
+    });
+    const remainingTotal = Math.max(0, grandTotal - boughtTotal);
+
+    const f = m3dState.filter;
+    const op = id => (f === 'all' || f === id ? 1 : 0.22);
+    const wireOp = id => (m3dState.showWires ? (f === 'all' || f === id ? 0.95 : 0.12) : 0);
+
+    const tag = (x, y, title, price, id, accent) => {
+      if (!m3dState.showPrices) return '';
+      const w = Math.max(108, title.length * 5.2 + price.length * 5.6 + 22);
+      const pw = price.length * 5.6 + 10;
+      return `
+        <g transform="translate(${(x - w / 2).toFixed(1)}, ${y})" opacity="${op(id)}" filter="url(#m3dShadow)">
+          <rect x="0" y="0" width="${w.toFixed(1)}" height="20" rx="10" fill="#ffffff" stroke="${accent}" stroke-width="1.3"/>
+          <text x="8" y="13" fill="#0f172a" font-size="8.2" font-weight="800" font-family="sans-serif">${title}</text>
+          <rect x="${(w - pw - 3).toFixed(1)}" y="3" width="${pw.toFixed(1)}" height="14" rx="7" fill="#dcfce7"/>
+          <text x="${(w - pw / 2 - 3).toFixed(1)}" y="12.6" text-anchor="middle" fill="#15803d" font-size="7.8" font-weight="800" font-family="monospace">${price}</text>
+        </g>
+      `;
+    };
+
+    const lightOn = m3dState.lightOn || m3dState.fireAlarm;
+    const doorOpen = m3dState.doorOpen || m3dState.fireAlarm;
+    const fanSpin = m3dState.fanOn ? 'transform="rotate(45 362 192)"' : '';
+    const gateArm = m3dState.gateOpen
+      ? 'x1="216" y1="304" x2="226" y2="216"'
+      : 'x1="216" y1="304" x2="306" y2="274"';
+    const carShift = m3dState.gateOpen ? 'translate(58, -18)' : 'translate(0, 0)';
+    const wattsText = m3dState.overload ? '2250W TRIP!' : (m3dState.fanOn || lightOn ? '540W ON' : '420W OK');
+
+    const svg3d = `
+      <svg viewBox="0 0 860 500" xmlns="http://www.w3.org/2000/svg" class="m3d-svg">
+        <defs>
+          <linearGradient id="m3dBg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f8fafc"/>
+            <stop offset="100%" stop-color="#eef2f7"/>
+          </linearGradient>
+          <linearGradient id="m3dFloor" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="100%" stop-color="#e2e8f0"/>
+          </linearGradient>
+          <linearGradient id="m3dWallL" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f8fafc"/>
+            <stop offset="100%" stop-color="#e2e8f0"/>
+          </linearGradient>
+          <linearGradient id="m3dWallR" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#eef2f6"/>
+            <stop offset="100%" stop-color="#cbd5e1"/>
+          </linearGradient>
+          <filter id="m3dShadow" x="-15%" y="-15%" width="130%" height="130%">
+            <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.16"/>
+          </filter>
+        </defs>
+
+        <rect width="860" height="500" fill="url(#m3dBg)"/>
+
+        <!-- 3D Isometric Compound Ground Slab -->
+        <polygon points="430,478 58,320 430,174 802,320" fill="#dbeafe" opacity="0.45" stroke="#94a3b8" stroke-width="1.5"/>
+        <polygon points="58,320 430,478 430,490 58,332" fill="#94a3b8"/>
+        <polygon points="802,320 430,478 430,490 802,332" fill="#64748b"/>
+
+        <!-- Paved Stone Driveway (Front-Left — Babin) -->
+        <polygon points="108,320 278,252 388,298 218,368" fill="#cbd5e1" stroke="#64748b" stroke-width="1.4"/>
+
+        <!-- Main House Cutaway Floor & Back Walls -->
+        <polygon points="430,362 246,284 430,210 614,284" fill="url(#m3dFloor)" stroke="#64748b" stroke-width="1.5"/>
+        <!-- Left Back Wall (Living Room — John) -->
+        <polygon points="246,284 246,136 430,62 430,210" fill="url(#m3dWallL)" stroke="#64748b" stroke-width="1.6"/>
+        <!-- Right Back Wall (Kitchen — Yujal) -->
+        <polygon points="430,210 430,62 614,136 614,284" fill="url(#m3dWallR)" stroke="#64748b" stroke-width="1.6"/>
+
+        <!-- ===== CENTRAL ESP32 WI-FI HUB (Top Center Spine) ===== -->
+        <g transform="translate(394, 88)" filter="url(#m3dShadow)">
+          <rect x="0" y="0" width="72" height="54" rx="6" fill="#18181b" stroke="#3b82f6" stroke-width="2"/>
+          <rect x="14" y="8" width="44" height="22" rx="3" fill="#64748b"/>
+          <text x="36" y="22" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">ESP32</text>
+          <text x="36" y="42" text-anchor="middle" fill="#93c5fd" font-size="7.2" font-weight="800" font-family="monospace">WI-FI HUB</text>
+          <circle cx="10" cy="44" r="2.8" fill="#22c55e"/>
+        </g>
+
+        <!-- ===== 3D COLOR-CODED WIRING CONDUITS ===== -->
+        <!-- John (Amber/Green) -->
+        <g opacity="${wireOp('john')}" fill="none" stroke-width="2.6" stroke-dasharray="6 3">
+          <path d="M394,116 L292,166" stroke="#eab308"/>
+          <path d="M394,126 L360,152 L362,190" stroke="#16a34a"/>
+          <path d="M394,120 L330,136" stroke="#f59e0b"/>
+        </g>
+        <!-- Kristina (Blue/Purple) -->
+        <g opacity="${wireOp('kristina')}" fill="none" stroke-width="2.6" stroke-dasharray="6 3">
+          <path d="M430,142 L430,276 L456,312" stroke="#2563eb"/>
+          <path d="M430,276 L396,316" stroke="#7c3aed"/>
+        </g>
+        <!-- Babin (Orange) -->
+        <g opacity="${wireOp('babin')}" fill="none" stroke-width="2.6" stroke-dasharray="6 3">
+          <path d="M394,134 L218,220 L218,304" stroke="#f97316"/>
+        </g>
+        <!-- Manita (Teal) -->
+        <g opacity="${wireOp('manita')}" fill="none" stroke-width="2.6" stroke-dasharray="6 3">
+          <path d="M466,134 L636,220 L636,304" stroke="#0d9488"/>
+        </g>
+        <!-- Yujal (Red) -->
+        <g opacity="${wireOp('yujal')}" fill="none" stroke-width="2.6" stroke-dasharray="6 3">
+          <path d="M466,114 L526,144" stroke="#dc2626"/>
+          <path d="M466,124 L574,194" stroke="#ef4444"/>
+        </g>
+
+        <!-- ===== 1. JOHN: SMART LIGHTING & FAN (Back-Left Room) ===== -->
+        <g opacity="${op('john')}">
+          <!-- PIR HC-SR501 on left wall -->
+          <g transform="translate(274, 152)" filter="url(#m3dShadow)">
+            <rect x="0" y="0" width="26" height="24" rx="4" fill="#1e3a8a" stroke="#ffffff" stroke-width="1"/>
+            <circle cx="13" cy="12" r="7" fill="#ffffff"/>
+          </g>
+          ${lightOn ? `<polygon points="288,176 260,278 394,258" fill="#fde047" opacity="0.22"/>` : ''}
+          <!-- Ceiling 5V LED Bulb -->
+          <line x1="330" y1="104" x2="330" y2="128" stroke="#475569" stroke-width="2"/>
+          <circle cx="330" cy="138" r="${lightOn ? 18 : 11}" fill="${lightOn ? '#fde047' : '#cbd5e1'}" opacity="${lightOn ? 0.5 : 0.3}"/>
+          <circle cx="330" cy="138" r="10" fill="${lightOn ? '#facc15' : '#e2e8f0'}" stroke="#475569" stroke-width="1.5"/>
+          <!-- 5V Mini DC Fan -->
+          <g transform="translate(346, 176)" filter="url(#m3dShadow)">
+            <rect x="0" y="0" width="32" height="32" rx="6" fill="#0f172a" stroke="${m3dState.fanOn ? '#06b6d4' : '#475569'}" stroke-width="1.8"/>
+            <g ${fanSpin}>
+              <line x1="16" y1="6" x2="16" y2="26" stroke="${m3dState.fanOn ? '#22d3ee' : '#94a3b8'}" stroke-width="3.2" stroke-linecap="round"/>
+              <line x1="6" y1="16" x2="26" y2="16" stroke="${m3dState.fanOn ? '#22d3ee' : '#94a3b8'}" stroke-width="3.2" stroke-linecap="round"/>
+            </g>
+            <circle cx="16" cy="16" r="3.5" fill="#ffffff"/>
+          </g>
+          <!-- 4-CH 5V Relay Module -->
+          <g transform="translate(264, 212)" filter="url(#m3dShadow)">
+            <rect x="0" y="0" width="44" height="24" rx="3" fill="#dc2626" stroke="#991b1b" stroke-width="1"/>
+            <rect x="6" y="4" width="12" height="16" rx="1.5" fill="#0284c7"/>
+            <rect x="22" y="4" width="12" height="16" rx="1.5" fill="#0284c7"/>
+          </g>
+        </g>
+
+        <!-- ===== 2. KRISTINA: SMART DOOR ACCESS (Front-Center) ===== -->
+        <g opacity="${op('kristina')}">
+          <!-- Door Frame Wall -->
+          <polygon points="376,340 484,384 484,292 376,248" fill="#ffffff" stroke="#475569" stroke-width="1.6"/>
+          <!-- Swinging 3D Door -->
+          ${doorOpen
+            ? `<polygon points="408,354 448,370 448,298 408,282" fill="#0f172a" opacity="0.16"/>
+               <polygon points="408,354 428,392 428,320 408,282" fill="#2563eb" stroke="#1e3a8a" stroke-width="1.6"/>`
+            : `<polygon points="408,354 448,370 448,298 408,282" fill="#3b82f6" stroke="#1e3a8a" stroke-width="1.6"/>
+               <circle cx="441" cy="336" r="3" fill="#fbbf24"/>`
+          }
+          <!-- RFID-RC522 + 4x4 Keypad + 16x2 I2C LCD -->
+          <rect x="454" y="308" width="20" height="24" rx="3" fill="#1d4ed8" stroke="#ffffff" stroke-width="1"/>
+          <rect x="384" y="276" width="18" height="24" rx="3" fill="#18181b" stroke="#a78bfa" stroke-width="1"/>
+          <rect x="410" y="264" width="38" height="14" rx="2" fill="#15803d" stroke="#14532d" stroke-width="1"/>
+          <rect x="414" y="267" width="30" height="8" rx="1" fill="#1d4ed8"/>
+        </g>
+
+        <!-- ===== 3. BABIN: AUTOMATED VEHICLE GATE (Front-Left) ===== -->
+        <g opacity="${op('babin')}">
+          <!-- 3D Car -->
+          <g transform="${carShift}" filter="url(#m3dShadow)">
+            <rect x="148" y="314" width="56" height="24" rx="7" fill="#2563eb" stroke="#1e3a8a" stroke-width="1.4"/>
+            <polygon points="158,314 166,300 190,300 198,314" fill="#93c5fd" stroke="#1e3a8a" stroke-width="1.2"/>
+            <circle cx="162" cy="338" r="6" fill="#18181b"/><circle cx="190" cy="338" r="6" fill="#18181b"/>
+          </g>
+          <!-- Gate Pillar + HC-SR04 + MG995 Boom Arm -->
+          <rect x="206" y="286" width="20" height="62" rx="4" fill="#1e293b" stroke="#0f172a" stroke-width="1.4"/>
+          <rect x="190" y="302" width="16" height="10" rx="2" fill="#2563eb"/>
+          <line ${gateArm} stroke="#dc2626" stroke-width="7" stroke-linecap="round"/>
+          <line ${gateArm} stroke="#ffffff" stroke-width="7" stroke-dasharray="9 9" stroke-linecap="round"/>
+          <circle cx="216" cy="304" r="5" fill="#eab308"/>
+          <!-- IR Exit Sensor Post -->
+          <rect x="292" y="276" width="8" height="24" rx="2" fill="#0369a1"/>
+        </g>
+
+        <!-- ===== 4. MANITA: ELECTRICITY MONITOR (Front-Right Utility Box) ===== -->
+        <g opacity="${op('manita')}" filter="url(#m3dShadow)">
+          <polygon points="564,332 678,286 734,310 620,356" fill="#ffffff" stroke="${m3dState.overload ? '#dc2626' : '#0d9488'}" stroke-width="2"/>
+          <rect x="598" y="294" width="90" height="44" rx="6" fill="#0f172a" stroke="${m3dState.overload ? '#ef4444' : '#14b8a6'}" stroke-width="1.8"/>
+          <text x="643" y="313" text-anchor="middle" fill="${m3dState.overload ? '#f87171' : '#4ade80'}" font-size="9.5" font-weight="800" font-family="monospace">${wattsText}</text>
+          <text x="643" y="328" text-anchor="middle" fill="#94a3b8" font-size="7.5" font-weight="700" font-family="monospace">ZMPT · ACS · RLY</text>
+        </g>
+
+        <!-- ===== 5. YUJAL: FIRE & SMOKE DETECTION (Back-Right Kitchen) ===== -->
+        <g opacity="${op('yujal')}">
+          <!-- Kitchen Stove + LPG Cylinder -->
+          <polygon points="484,264 558,294 584,282 510,252" fill="#cbd5e1" stroke="#475569" stroke-width="1.2"/>
+          <ellipse cx="520" cy="268" rx="9" ry="5" fill="#1e293b"/>
+          <ellipse cx="548" cy="280" rx="9" ry="5" fill="#1e293b"/>
+          <rect x="572" y="246" width="18" height="30" rx="5" fill="#dc2626" stroke="#991b1b" stroke-width="1.2"/>
+          <!-- Rising Smoke if Alarm Active -->
+          ${m3dState.fireAlarm ? `
+            <circle cx="526" cy="236" r="14" fill="#94a3b8" opacity="0.55"/>
+            <circle cx="534" cy="204" r="18" fill="#64748b" opacity="0.5"/>
+            <circle cx="526" cy="170" r="16" fill="#475569" opacity="0.45"/>
+          ` : ''}
+          <!-- Ceiling MQ-2 Sensor -->
+          <g transform="translate(514, 132)" filter="url(#m3dShadow)">
+            <rect x="0" y="0" width="26" height="26" rx="5" fill="#1d4ed8" stroke="#ffffff" stroke-width="1"/>
+            <circle cx="13" cy="13" r="8" fill="${m3dState.fireAlarm ? '#ef4444' : '#cbd5e1'}"/>
+          </g>
+          <!-- Loud 5V Buzzer + Alarm Rings -->
+          ${m3dState.fireAlarm ? `
+            <circle cx="574" cy="194" r="26" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 4"/>
+            <circle cx="574" cy="194" r="18" fill="#ef4444" opacity="0.25"/>
+          ` : ''}
+          <circle cx="574" cy="194" r="11" fill="#18181b" stroke="${m3dState.fireAlarm ? '#ef4444' : '#64748b'}" stroke-width="2"/>
+          <circle cx="574" cy="194" r="3.5" fill="#ffffff"/>
+        </g>
+
+        <!-- ===== FLOATING DEVICE + PRICE CALLOUT BADGES ===== -->
+        ${tag(430, 34, 'ESP32 Wi-Fi Hub', 'Rs. 850', 'john', '#2563eb')}
+        ${tag(172, 114, 'John: PIR + 4-CH Relay + Bulb/Fan', formatNPR(subtotals.john || 0), 'john', '#eab308')}
+        ${tag(430, 404, 'Kristina: RFID + Keypad + LCD + SG90', formatNPR(subtotals.kristina || 0), 'kristina', '#7c3aed')}
+        ${tag(152, 390, 'Babin: HC-SR04 + MG995 + IR + 5V2A', formatNPR(subtotals.babin || 0), 'babin', '#f97316')}
+        ${tag(706, 376, 'Manita: ZMPT101B + ACS712 + Relay', formatNPR(subtotals.manita || 0), 'manita', '#0d9488')}
+        ${tag(682, 114, 'Yujal: MQ-2 + Buzzer + LEDs + 9V', formatNPR(subtotals.yujal || 0), 'yujal', '#dc2626')}
+      </svg>
+    `;
+
+    const visibleWiring = MASTER_WIRING_ROWS.filter(r => f === 'all' || r.m === f);
+    const visibleMembers = members.filter(m => f === 'all' || m.id === f);
+
+    model3dRoot.innerHTML = `
+      <!-- Leader Live Budget Summary Strip -->
+      <div class="m3d-stats-grid">
+        <div class="m3d-stat-card primary">
+          <span class="m3d-stat-label">Combined Grand Total</span>
+          <strong class="m3d-stat-val">${formatNPR(grandTotal)}</strong>
+          <span class="m3d-stat-sub">${totalItems} items · 5 subsystems</span>
+        </div>
+        <div class="m3d-stat-card">
+          <span class="m3d-stat-label">Bought So Far</span>
+          <strong class="m3d-stat-val green">${formatNPR(boughtTotal)}</strong>
+          <span class="m3d-stat-sub">${boughtItems} of ${totalItems} bought</span>
+        </div>
+        <div class="m3d-stat-card">
+          <span class="m3d-stat-label">Remaining to Buy</span>
+          <strong class="m3d-stat-val amber">${formatNPR(remainingTotal)}</strong>
+          <span class="m3d-stat-sub">Live synced to all 5 phones</span>
+        </div>
+      </div>
+
+      <!-- Interactive 3D Combined House Card -->
+      <div class="m3d-card">
+        <div class="m3d-card-head">
+          <div>
+            <h3>All 5 Subsystems Combined — 3D Prototype</h3>
+            <p class="m3d-sub">Test all 5 working systems together, inspect wiring conduits &amp; live Nepali prices</p>
+          </div>
+          <div class="m3d-toggles">
+            <button type="button" id="m3dToggleWires" class="m3d-chip ${m3dState.showWires ? 'active' : ''}">Wiring: ${m3dState.showWires ? 'ON' : 'OFF'}</button>
+            <button type="button" id="m3dTogglePrices" class="m3d-chip ${m3dState.showPrices ? 'active' : ''}">Prices: ${m3dState.showPrices ? 'ON' : 'OFF'}</button>
+          </div>
+        </div>
+
+        <div class="m3d-filter-row">
+          <button type="button" class="m3d-filter-pill ${f === 'all' ? 'active' : ''}" data-m3d-filter="all">All 5 Combined</button>
+          ${members.map(m => `
+            <button type="button" class="m3d-filter-pill ${f === m.id ? 'active' : ''}" data-m3d-filter="${m.id}">
+              ${escapeHtml(m.name.split(' ')[0])} · ${formatNPR(subtotals[m.id] || 0)}
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="m3d-stage">${svg3d}</div>
+
+        <div class="m3d-controls">
+          <button type="button" class="sim-btn ${m3dState.lightOn ? 'active' : ''}" data-m3d-act="light">1. Motion Bulb ${m3dState.lightOn ? 'ON' : 'OFF'}</button>
+          <button type="button" class="sim-btn ${m3dState.fanOn ? 'active' : ''}" data-m3d-act="fan">2. App 5V Fan ${m3dState.fanOn ? 'ON' : 'OFF'}</button>
+          <button type="button" class="sim-btn ${m3dState.doorOpen ? 'active' : ''}" data-m3d-act="door">3. Door ${m3dState.doorOpen ? 'OPEN' : 'LOCKED'}</button>
+          <button type="button" class="sim-btn ${m3dState.gateOpen ? 'active' : ''}" data-m3d-act="gate">4. Car Gate ${m3dState.gateOpen ? 'OPEN' : 'CLOSED'}</button>
+          <button type="button" class="sim-btn ${m3dState.overload ? 'danger' : ''}" data-m3d-act="overload">5. Overload ${m3dState.overload ? 'TRIPPED' : 'OK'}</button>
+          <button type="button" class="sim-btn ${m3dState.fireAlarm ? 'danger' : ''}" data-m3d-act="fire">6. Fire Alarm ${m3dState.fireAlarm ? 'ACTIVE!' : 'SAFE'}</button>
+          <button type="button" class="sim-btn" data-m3d-act="reset">Reset All</button>
+        </div>
+      </div>
+
+      <!-- Complete Hardware Wiring & Power Architecture (Nothing Missed) -->
+      <div class="m3d-card">
+        <div class="m3d-card-head">
+          <div>
+            <h3>How Everything Connects — Complete Pin &amp; Power Map</h3>
+            <p class="m3d-sub">Exact ESP32 GPIO pins, power rails, and jumper wire counts across all 5 subsystems</p>
+          </div>
+        </div>
+        <div class="m3d-arch-note">
+          <strong>Leader Hardware Architecture Tip:</strong> All 5 subsystems together need ~20 GPIOs + SPI + I2C + 2 ADC + 2 Servos. For a reliable, lag-free demo, split cleanly into <strong>2 ESP32 Hubs</strong> connected over Wi-Fi to the same Firebase cloud: <strong>ESP32 #1 (Indoor: Lighting + Door + Fire)</strong> and <strong>ESP32 #2 (Outdoor/Utility: Car Gate + Electricity Monitor)</strong>. Always power Servos (SG90 + MG995) from the <strong>5V 2A adapter</strong> and tie all <strong>GND</strong> pins together (Common Ground).
+        </div>
+        <div class="m3d-table-wrap">
+          <table class="m3d-table">
+            <thead>
+              <tr>
+                <th>Hub</th>
+                <th>Device</th>
+                <th>Exact ESP32 Pins</th>
+                <th>Power Rail</th>
+                <th>Wires</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${visibleWiring.map(r => `
+                <tr>
+                  <td><span class="m3d-hub-tag">${escapeHtml(r.hub)}</span></td>
+                  <td><strong>${escapeHtml(r.device)}</strong></td>
+                  <td><code>${escapeHtml(r.pins)}</code></td>
+                  <td>${escapeHtml(r.power)}</td>
+                  <td>${escapeHtml(r.wires)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Master Equipment & Budget Checklist (Live-Synced) -->
+      <div class="m3d-card">
+        <div class="m3d-card-head">
+          <div>
+            <h3>Complete Shopping &amp; Budget List (Live Synced)</h3>
+            <p class="m3d-sub">Check off items as you buy · Tap any green price badge to edit or delete</p>
+          </div>
+        </div>
+        ${visibleMembers.map(m => {
+          const mSub = subtotals[m.id] || 0;
+          return `
+            <div class="m3d-member-group">
+              <div class="m3d-group-head">
+                <div>
+                  <strong>${escapeHtml(m.name)}</strong>
+                  <span class="m3d-group-sub">${escapeHtml(m.subsystem)}</span>
+                </div>
+                <span class="m3d-group-total">${formatNPR(mSub)}</span>
+              </div>
+              ${m.items.map(item => `
+                <div class="bp-equip-row ${item.bought ? 'bought' : ''}">
+                  <div class="bp-equip-left">
+                    <input type="checkbox" class="checkbox m3d-item-check" data-member-id="${m.id}" data-item-id="${item.id}" ${item.bought ? 'checked' : ''} />
+                    <button type="button" class="item-thumb-btn m3d-thumb" data-member-id="${m.id}" data-item-id="${item.id}">
+                      <img src="${getItemImageUrl(item)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.onerror=null;this.src='/images/default.svg';" />
+                    </button>
+                    <div style="min-width:0;">
+                      <div class="row-title">${escapeHtml(item.name)}</div>
+                      ${item.note ? `<div class="row-note">${escapeHtml(item.note)}</div>` : ''}
+                    </div>
+                  </div>
+                  <button type="button" class="bp-equip-price bp-equip-edit-btn m3d-edit-btn" data-member-id="${m.id}" data-item-id="${item.id}">${formatNPR(item.price)}</button>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        }).join('')}
+
+        <div class="m3d-extras-box">
+          <strong>Leader Don't-Forget Checklist (Shop Extras):</strong>
+          <ul>
+            <li><strong>2nd ESP32 DevKit + USB Data Cable</strong> (~Rs. 1,000) — only if using the recommended 2-ESP32 Hub split.</li>
+            <li><strong>Jumper Wires:</strong> 2× packs Male-to-Female (80 pcs) + 1× pack Male-to-Male (40 pcs) (~Rs. 360 total — covers all 5 members).</li>
+            <li><strong>Tools &amp; Model Base:</strong> Small flathead screwdriver (relay terminals), electrical tape, foamboard/cardboard + hot glue (~Rs. 250).</li>
+          </ul>
+        </div>
+      </div>
+    `;
+
+    // Wire 3D Model interactions
+    const wBtn = document.getElementById('m3dToggleWires');
+    const pBtn = document.getElementById('m3dTogglePrices');
+    if (wBtn) wBtn.addEventListener('click', () => { m3dState.showWires = !m3dState.showWires; renderModel3d(); });
+    if (pBtn) pBtn.addEventListener('click', () => { m3dState.showPrices = !m3dState.showPrices; renderModel3d(); });
+
+    model3dRoot.querySelectorAll('[data-m3d-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        m3dState.filter = btn.dataset.m3dFilter;
+        renderModel3d();
+      });
+    });
+
+    model3dRoot.querySelectorAll('[data-m3d-act]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const a = btn.dataset.m3dAct;
+        if (a === 'light') m3dState.lightOn = !m3dState.lightOn;
+        else if (a === 'fan') m3dState.fanOn = !m3dState.fanOn;
+        else if (a === 'door') m3dState.doorOpen = !m3dState.doorOpen;
+        else if (a === 'gate') m3dState.gateOpen = !m3dState.gateOpen;
+        else if (a === 'overload') m3dState.overload = !m3dState.overload;
+        else if (a === 'fire') m3dState.fireAlarm = !m3dState.fireAlarm;
+        else if (a === 'reset') {
+          m3dState.lightOn = m3dState.fanOn = m3dState.doorOpen = m3dState.gateOpen = m3dState.overload = m3dState.fireAlarm = false;
+        }
+        renderModel3d();
+      });
+    });
+
+    model3dRoot.querySelectorAll('.m3d-item-check').forEach(chk => {
+      chk.addEventListener('change', async () => {
+        await api(`/api/members/${chk.dataset.memberId}/items/${chk.dataset.itemId}`, 'PATCH', { bought: chk.checked });
+        showSavedToast(chk.checked ? 'Marked bought & synced' : 'Updated & synced');
+      });
+    });
+
+    model3dRoot.querySelectorAll('.m3d-edit-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mem = members.find(x => x.id === btn.dataset.memberId);
+        const item = mem && mem.items.find(i => i.id === btn.dataset.itemId);
+        if (!item) return;
+        editingItemContext = { memberId: mem.id, itemId: item.id };
+        editItemName.value = item.name;
+        editItemPrice.value = item.price;
+        editItemModal.classList.remove('hidden');
+        setTimeout(() => editItemPrice.focus(), 60);
+      });
+    });
+
+    model3dRoot.querySelectorAll('.m3d-thumb').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mem = members.find(x => x.id === btn.dataset.memberId);
+        const item = mem && mem.items.find(i => i.id === btn.dataset.itemId);
+        if (!item) return;
+        photoModalTitle.textContent = item.name;
+        photoModalImg.src = getItemImageUrl(item);
+        photoModalImg.onerror = () => { photoModalImg.src = '/images/default.svg'; };
+        photoModalNote.textContent = item.note || mem.subsystem;
+        photoModalPrice.textContent = formatNPR(item.price);
+        photoModal.classList.remove('hidden');
+      });
+    });
+  }
+
   function renderAll() {
     if (!appState) return;
     renderHome();
     if (currentView === 'member') renderMemberDetail();
     if (currentView === 'blueprint') renderBlueprint();
+    if (currentView === 'model3d') renderModel3d();
     if (currentView === 'deadlines') renderDeadlines();
     if (!allBuyModal.classList.contains('hidden')) renderAllBuyModal();
   }
@@ -3044,6 +3524,7 @@
   backBtn.addEventListener('click', () => setView('home'));
   navHome.addEventListener('click', () => setView('home'));
   navBlueprint.addEventListener('click', () => setView('blueprint'));
+  navModel3d.addEventListener('click', () => setView('model3d'));
   navDeadlines.addEventListener('click', () => setView('deadlines'));
 
   btnModelFull.addEventListener('click', () => {
@@ -3185,7 +3666,7 @@
       const savedView = localStorage.getItem('smarthome_view') || 'blueprint';
       if (savedView === 'member' && activeMemberId && appState.members.some(m => m.id === activeMemberId)) {
         setView('member', activeMemberId);
-      } else if (['blueprint', 'home', 'deadlines'].includes(savedView)) {
+      } else if (['blueprint', 'model3d', 'home', 'deadlines'].includes(savedView)) {
         setView(savedView);
       } else {
         setView('blueprint');
