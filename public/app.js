@@ -2391,28 +2391,6 @@
         </div>
         ${bp.image ? `<img src="${bp.image}" alt="${escapeHtml(bp.title)}" />` : bp.svg}
       </div>
-
-      <div class="bp-section-card">
-        <div class="bp-section-title">ESP32 Pinout Connections</div>
-        ${bp.pins.map(([comp, pin]) => `
-          <div class="bp-pin-row">
-            <span>${escapeHtml(comp)}</span>
-            <span class="bp-pin-code">${escapeHtml(pin)}</span>
-          </div>
-        `).join('')}
-      </div>
-
-      <div class="bp-section-card">
-        <div class="bp-section-title">How to Build Prototype</div>
-        <ol class="bp-steps-list">
-          ${bp.steps.map((step, idx) => `
-            <li>
-              <span class="bp-step-num">${idx + 1}</span>
-              <span>${escapeHtml(step)}</span>
-            </li>
-          `).join('')}
-        </ol>
-      </div>
     `;
 
     bpEquipSlot.innerHTML = `
