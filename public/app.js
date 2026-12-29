@@ -25,6 +25,8 @@
   const blueprintView = document.getElementById('blueprintView');
   const model3dView = document.getElementById('model3dView');
   const model3dRoot = document.getElementById('model3dRoot');
+  const wiringView = document.getElementById('wiringView');
+  const wiringRoot = document.getElementById('wiringRoot');
   const deadlinesView = document.getElementById('deadlinesView');
   const bpMemberTabs = document.getElementById('bpMemberTabs');
   const bpBlueprintSlot = document.getElementById('bpBlueprintSlot');
@@ -1744,6 +1746,7 @@
   const navAllBuy = document.getElementById('navAllBuy');
   const navBlueprint = document.getElementById('navBlueprint');
   const navModel3d = document.getElementById('navModel3d');
+  const navWiring = document.getElementById('navWiring');
   const navDeadlines = document.getElementById('navDeadlines');
 
   const identityModal = document.getElementById('identityModal');
@@ -2746,11 +2749,13 @@
     memberView.classList.toggle('hidden', view !== 'member');
     blueprintView.classList.toggle('hidden', view !== 'blueprint');
     model3dView.classList.toggle('hidden', view !== 'model3d');
+    wiringView.classList.toggle('hidden', view !== 'wiring');
     deadlinesView.classList.toggle('hidden', view !== 'deadlines');
 
     navHome.classList.toggle('active', view === 'home' || view === 'member');
     navBlueprint.classList.toggle('active', view === 'blueprint');
     navModel3d.classList.toggle('active', view === 'model3d');
+    navWiring.classList.toggle('active', view === 'wiring');
     navDeadlines.classList.toggle('active', view === 'deadlines');
     backBtn.classList.toggle('hidden', view !== 'member');
 
@@ -2772,6 +2777,9 @@
     } else if (view === 'model3d') {
       headerTitle.textContent = '3D Combined Smart Home';
       headerSubtitle.textContent = 'All 5 Subsystems · Master Wiring · Complete Budget';
+    } else if (view === 'wiring') {
+      headerTitle.textContent = 'Master ESP32 Wiring';
+      headerSubtitle.textContent = 'Microprocessor → All 5 Subsystems Pin-by-Pin';
     } else if (view === 'deadlines') {
       headerTitle.textContent = 'Deadlines';
       headerSubtitle.textContent = 'Milestones & due dates';
@@ -3809,12 +3817,230 @@
     });
   }
 
+  let activeWiringFilter = 'all'; // 'all' | 'hub1' | 'hub2' | 'john' | 'kristina' | 'babin' | 'manita' | 'yujal'
+
+  function buildMasterWiringSvg(filter) {
+    const dim = ids => (filter === 'all' || ids.includes(filter) ? 1 : 0.16);
+    const box = (x, y, w, h, fill, stroke, title, line1, line2, idList) => `
+      <g transform="translate(${x}, ${y})" opacity="${dim(idList)}" filter="url(#wShadow)">
+        <rect x="0" y="0" width="${w}" height="${h}" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>
+        <text x="${w / 2}" y="18" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">${title}</text>
+        <text x="${w / 2}" y="33" text-anchor="middle" fill="#e2e8f0" font-size="8" font-weight="700" font-family="monospace">${line1}</text>
+        ${line2 ? `<text x="${w / 2}" y="46" text-anchor="middle" fill="#fde047" font-size="7.5" font-weight="700" font-family="monospace">${line2}</text>` : ''}
+      </g>
+    `;
+    const mcu = (x, y, title, sub, idList) => `
+      <g transform="translate(${x}, ${y})" opacity="${dim(idList)}" filter="url(#wShadow)">
+        <rect x="26" y="0" width="68" height="18" rx="2" fill="#27272a" stroke="#52525b"/>
+        <path d="M34,13 V5 H42 V12 H50 V5 H58 V12 H66 V5 H74 V12 H82 V5" fill="none" stroke="#71717a" stroke-width="1.8"/>
+        <rect x="0" y="16" width="120" height="186" rx="7" fill="#18181b" stroke="#3b82f6" stroke-width="2"/>
+        <rect x="20" y="26" width="80" height="58" rx="4" fill="#64748b" stroke="#94a3b8"/>
+        <text x="60" y="51" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800" font-family="sans-serif">${title}</text>
+        <text x="60" y="67" text-anchor="middle" fill="#dbeafe" font-size="8" font-weight="700" font-family="monospace">${sub}</text>
+        <circle cx="10" cy="40" r="2.6" fill="#eab308"/><circle cx="10" cy="64" r="2.6" fill="#eab308"/><circle cx="10" cy="88" r="2.6" fill="#eab308"/><circle cx="10" cy="112" r="2.6" fill="#eab308"/><circle cx="10" cy="136" r="2.6" fill="#eab308"/><circle cx="10" cy="160" r="2.6" fill="#eab308"/><circle cx="10" cy="184" r="2.6" fill="#eab308"/>
+        <circle cx="110" cy="40" r="2.6" fill="#eab308"/><circle cx="110" cy="64" r="2.6" fill="#eab308"/><circle cx="110" cy="88" r="2.6" fill="#eab308"/><circle cx="110" cy="112" r="2.6" fill="#eab308"/><circle cx="110" cy="136" r="2.6" fill="#eab308"/><circle cx="110" cy="160" r="2.6" fill="#eab308"/><circle cx="110" cy="184" r="2.6" fill="#eab308"/>
+        <circle cx="24" cy="164" r="3.5" fill="#ef4444"/>
+        <rect x="44" y="190" width="32" height="14" rx="2" fill="#cbd5e1" stroke="#64748b"/>
+      </g>
+    `;
+
+    return `
+      <svg id="masterWiringSvg" viewBox="0 0 980 610" xmlns="http://www.w3.org/2000/svg" class="m3d-svg">
+        <defs>
+          <filter id="wShadow" x="-12%" y="-12%" width="128%" height="128%">
+            <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.16"/>
+          </filter>
+        </defs>
+        <rect width="980" height="610" fill="#e5e7eb"/>
+        <rect x="0" y="0" width="980" height="40" fill="#ffffff"/>
+        <line x1="0" y1="40" x2="980" y2="40" stroke="#d1d5db" stroke-width="1"/>
+        <text x="18" y="25" fill="#0f172a" font-size="13.5" font-weight="800" font-family="sans-serif">Complete Smart Home Master Wiring — Microprocessors to All 5 Subsystems</text>
+        <rect x="836" y="9" width="126" height="22" rx="11" fill="#eff6ff" stroke="#bfdbfe"/>
+        <text x="899" y="24" text-anchor="middle" fill="#1d4ed8" font-size="10" font-weight="700" font-family="monospace">TAP TO ZOOM</text>
+
+        <!-- ===== SECTION 1: ESP32 #1 (INDOOR HUB: JOHN + KRISTINA + YUJAL) ===== -->
+        <rect x="18" y="52" width="944" height="252" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+        <text x="32" y="72" fill="#1e3a8a" font-size="10.5" font-weight="800" font-family="sans-serif">HUB #1 — ESP32 INDOOR CONTROLLER (John Lighting + Kristina Smart Door + Yujal Fire)</text>
+
+        <!-- Hub #1 Wires -->
+        <g fill="none" stroke-width="2.6" stroke-linejoin="round">
+          <!-- John PIR -> IO 13 -->
+          <path d="M236,112 H370 V142 H430" stroke="#eab308" opacity="${dim(['hub1','john'])}"/>
+          <!-- John 4-CH Relay -> IO 26 & IO 27 -->
+          <path d="M236,184 H384 V166 H430" stroke="#16a34a" opacity="${dim(['hub1','john'])}"/>
+          <path d="M236,196 H394 V190 H430" stroke="#2563eb" opacity="${dim(['hub1','john'])}"/>
+          <!-- Yujal MQ-2 -> IO 36 -->
+          <path d="M236,262 H404 V214 H430" stroke="#dc2626" opacity="${dim(['hub1','yujal'])}"/>
+          <!-- Kristina RFID -> SPI 5/18/19/23 (3.3V) -->
+          <path d="M550,122 H648 V112 H720" stroke="#2563eb" opacity="${dim(['hub1','kristina'])}"/>
+          <!-- Kristina LCD + Keypad -> I2C 21/22 -->
+          <path d="M550,158 H662 V178 H720" stroke="#7c3aed" opacity="${dim(['hub1','kristina'])}"/>
+          <!-- Kristina SG90 Servo -> IO 15 -->
+          <path d="M550,194 H650 V234 H720" stroke="#f97316" opacity="${dim(['hub1','kristina'])}"/>
+          <!-- Yujal Buzzer + LEDs -> IO 16/17/4 -->
+          <path d="M550,242 H634 V276 H720" stroke="#ef4444" opacity="${dim(['hub1','yujal'])}"/>
+        </g>
+
+        <!-- Hub #1 Left Devices (John + Yujal MQ-2) -->
+        ${box(36, 84, 200, 56, '#1e3a8a', '#172554', 'JOHN · PIR HC-SR501', 'OUT → GPIO 13', '5V + GND (3× F-M)', ['hub1','john'])}
+        ${box(36, 154, 200, 62, '#dc2626', '#991b1b', 'JOHN · 4-CH RELAY + BULB/FAN', 'IN1→IO 26 · IN2→IO 27', '5V + GND · COM/NO → Bulb & Fan', ['hub1','john'])}
+        ${box(36, 232, 200, 56, '#0369a1', '#0c4a6e', 'YUJAL · MQ-2 SMOKE / LPG', 'AO → GPIO 36 (VP ADC)', '5V + GND (3× F-M)', ['hub1','yujal'])}
+
+        <!-- Hub #1 Center ESP32 -->
+        ${mcu(430, 82, 'ESP32 #1', 'INDOOR HUB', ['hub1','john','kristina','yujal'])}
+
+        <!-- Hub #1 Right Devices (Kristina + Yujal Buzzer) -->
+        ${box(720, 84, 224, 54, '#1d4ed8', '#1e3a8a', 'KRISTINA · RFID-RC522', 'SPI: 5 · 18 · 19 · 23', '3.3V ONLY! + GND (7× F-M)', ['hub1','kristina'])}
+        ${box(720, 148, 224, 54, '#15803d', '#14532d', 'KRISTINA · 16x2 I2C LCD + KEYPAD', 'I2C: SDA 21 · SCL 22', '5V + GND (4× F-M + Keypad)', ['hub1','kristina'])}
+        ${box(720, 210, 224, 44, '#ea580c', '#9a3412', 'KRISTINA · SG90 DOOR SERVO', 'PWM → GPIO 15 · 5V 2A + GND', '', ['hub1','kristina'])}
+        ${box(720, 260, 224, 36, '#991b1b', '#7f1d1d', 'YUJAL · 5V BUZZER + LEDs + 9V', 'IO 16 (Buzz) · IO 17/4 (LEDs)', '', ['hub1','yujal'])}
+
+        <!-- Wi-Fi / Firebase Sync Link Between ESP32 #1 & #2 -->
+        <line x1="490" y1="286" x2="490" y2="352" stroke="#2563eb" stroke-width="2.6" stroke-dasharray="6 4"/>
+        <rect x="372" y="308" width="236" height="22" rx="11" fill="#dbeafe" stroke="#60a5fa"/>
+        <text x="490" y="323" text-anchor="middle" fill="#1e40af" font-size="9" font-weight="800" font-family="monospace">WI-FI / FIREBASE LIVE SYNC + COMMON GND</text>
+
+        <!-- ===== SECTION 2: ESP32 #2 (OUTDOOR & POWER HUB: BABIN + MANITA) ===== -->
+        <rect x="18" y="336" width="944" height="232" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+        <text x="32" y="356" fill="#0f766e" font-size="10.5" font-weight="800" font-family="sans-serif">HUB #2 — ESP32 GATE &amp; POWER CONTROLLER (Babin Automated Gate + Manita Electricity Monitor)</text>
+
+        <!-- Hub #2 Wires -->
+        <g fill="none" stroke-width="2.6" stroke-linejoin="round">
+          <path d="M236,398 H372 V408 H430" stroke="#eab308" opacity="${dim(['hub2','babin'])}"/>
+          <path d="M236,464 H384 V444 H430" stroke="#16a34a" opacity="${dim(['hub2','babin'])}"/>
+          <path d="M236,528 H398 V482 H430" stroke="#f97316" opacity="${dim(['hub2','babin'])}"/>
+          <path d="M550,408 H648 V398 H720" stroke="#eab308" opacity="${dim(['hub2','manita'])}"/>
+          <path d="M550,444 H662 V464 H720" stroke="#0d9488" opacity="${dim(['hub2','manita'])}"/>
+          <path d="M550,482 H648 V528 H720" stroke="#dc2626" opacity="${dim(['hub2','manita'])}"/>
+        </g>
+
+        <!-- Hub #2 Left Devices (Babin) -->
+        ${box(36, 370, 200, 54, '#1d4ed8', '#1e3a8a', 'BABIN · HC-SR04 ULTRASONIC', 'TRIG→IO 12 · ECHO→IO 14', '5V + GND (4× F-M)', ['hub2','babin'])}
+        ${box(36, 434, 200, 54, '#0369a1', '#0c4a6e', 'BABIN · IR EXIT SENSOR', 'OUT → GPIO 33', '3.3V/5V + GND (3× F-M)', ['hub2','babin'])}
+        ${box(36, 498, 200, 58, '#18181b', '#3f3f46', 'BABIN · MG995 SERVO + 5V 2A', 'PWM → GPIO 25', 'External 5V 2A + Common GND!', ['hub2','babin'])}
+
+        <!-- Hub #2 Center ESP32 -->
+        ${mcu(430, 354, 'ESP32 #2', 'GATE & POWER', ['hub2','babin','manita'])}
+
+        <!-- Hub #2 Right Devices (Manita) -->
+        ${box(720, 370, 224, 54, '#1d4ed8', '#1e3a8a', 'MANITA · ZMPT101B VOLTAGE', 'OUT → GPIO 34 (ADC1)', '5V + GND (Insulated Box)', ['hub2','manita'])}
+        ${box(720, 434, 224, 54, '#0f766e', '#115e59', 'MANITA · ACS712 20A CURRENT', 'OUT → GPIO 35 (ADC1)', 'Wired in series w/ test load', ['hub2','manita'])}
+        ${box(720, 498, 224, 58, '#dc2626', '#991b1b', 'MANITA · 1-CH CUTOFF RELAY', 'IN → GPIO 32', 'Trips AC load if >1800W', ['hub2','manita'])}
+
+        <!-- Wire Legend Footer -->
+        <g transform="translate(18, 576)">
+          <rect x="0" y="0" width="944" height="26" rx="7" fill="#ffffff" stroke="#d1d5db"/>
+          <circle cx="22" cy="13" r="4.5" fill="#dc2626"/><text x="32" y="16.5" fill="#334155" font-size="9.5" font-weight="700" font-family="sans-serif">5V / Fire / Cutoff</text>
+          <circle cx="154" cy="13" r="4.5" fill="#eab308"/><text x="164" y="16.5" fill="#334155" font-size="9.5" font-weight="700" font-family="sans-serif">Sensor Input (PIR/US/ADC)</text>
+          <circle cx="332" cy="13" r="4.5" fill="#16a34a"/><text x="342" y="16.5" fill="#334155" font-size="9.5" font-weight="700" font-family="sans-serif">Relay / IR Control</text>
+          <circle cx="468" cy="13" r="4.5" fill="#2563eb"/><text x="478" y="16.5" fill="#334155" font-size="9.5" font-weight="700" font-family="sans-serif">SPI / Fan / Wi-Fi Sync</text>
+          <circle cx="624" cy="13" r="4.5" fill="#7c3aed"/><text x="634" y="16.5" fill="#334155" font-size="9.5" font-weight="700" font-family="sans-serif">I2C LCD &amp; Keypad</text>
+          <circle cx="762" cy="13" r="4.5" fill="#f97316"/><text x="772" y="16.5" fill="#334155" font-size="9.5" font-weight="700" font-family="sans-serif">Servo PWM (SG90 / MG995)</text>
+        </g>
+      </svg>
+    `;
+  }
+
+  function renderWiring() {
+    if (!appState || !wiringRoot) return;
+    const f = activeWiringFilter;
+    const masterSvg = buildMasterWiringSvg(f);
+    const filteredRows = MASTER_WIRING_ROWS.filter(r => {
+      if (f === 'all') return true;
+      if (f === 'hub1') return r.hub.includes('#1');
+      if (f === 'hub2') return r.hub.includes('#2');
+      return r.m === f;
+    });
+
+    wiringRoot.innerHTML = `
+      <div class="m3d-card">
+        <div class="m3d-card-head">
+          <div>
+            <h3>Master Microprocessor Wiring Diagram</h3>
+            <p class="m3d-sub">Every connection from ESP32 #1 &amp; ESP32 #2 to all 5 subsystems · Tap diagram to zoom</p>
+          </div>
+        </div>
+        <div class="m3d-filter-row">
+          <button type="button" class="m3d-filter-pill ${f === 'all' ? 'active' : ''}" data-wf="all">All 5 Combined</button>
+          <button type="button" class="m3d-filter-pill ${f === 'hub1' ? 'active' : ''}" data-wf="hub1">ESP32 #1 (Indoor)</button>
+          <button type="button" class="m3d-filter-pill ${f === 'hub2' ? 'active' : ''}" data-wf="hub2">ESP32 #2 (Gate &amp; Power)</button>
+          <button type="button" class="m3d-filter-pill ${f === 'john' ? 'active' : ''}" data-wf="john">John</button>
+          <button type="button" class="m3d-filter-pill ${f === 'kristina' ? 'active' : ''}" data-wf="kristina">Kristina</button>
+          <button type="button" class="m3d-filter-pill ${f === 'babin' ? 'active' : ''}" data-wf="babin">Babin</button>
+          <button type="button" class="m3d-filter-pill ${f === 'manita' ? 'active' : ''}" data-wf="manita">Manita</button>
+          <button type="button" class="m3d-filter-pill ${f === 'yujal' ? 'active' : ''}" data-wf="yujal">Yujal</button>
+        </div>
+        <div id="masterWiringCanvas" class="m3d-stage" style="cursor:zoom-in;">${masterSvg}</div>
+      </div>
+
+      <div class="m3d-card">
+        <div class="m3d-card-head">
+          <div>
+            <h3>Exact Pin-by-Pin &amp; Power Checklist (${filteredRows.length} connections)</h3>
+            <p class="m3d-sub">Follow this table wire-by-wire when assembling on the breadboard</p>
+          </div>
+        </div>
+        <div class="m3d-table-wrap">
+          <table class="m3d-table">
+            <thead>
+              <tr>
+                <th>Microprocessor</th>
+                <th>Device</th>
+                <th>Exact GPIO Pins</th>
+                <th>Power Rail</th>
+                <th>Wires Needed</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredRows.map(r => `
+                <tr>
+                  <td><span class="m3d-hub-tag">${escapeHtml(r.hub)}</span></td>
+                  <td><strong>${escapeHtml(r.device)}</strong></td>
+                  <td><code>${escapeHtml(r.pins)}</code></td>
+                  <td>${escapeHtml(r.power)}</td>
+                  <td>${escapeHtml(r.wires)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="m3d-extras-box">
+          <strong>3 Golden Wiring Rules (So Nothing Burns or Resets):</strong>
+          <ul>
+            <li><strong>RFID-RC522 uses 3.3V ONLY</strong> — connecting it to 5V can damage the RFID chip.</li>
+            <li><strong>Common Ground (GND):</strong> Connect the <strong>5V 2A Servo Adapter GND</strong> to <strong>ESP32 GND</strong> so SG90 &amp; MG995 PWM signals work cleanly without brownouts.</li>
+            <li><strong>AC Safety Box (Manita):</strong> Keep ZMPT101B, ACS712, and 1-CH Cutoff Relay inside a closed insulated box during demos.</li>
+          </ul>
+        </div>
+      </div>
+    `;
+
+    wiringRoot.querySelectorAll('[data-wf]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeWiringFilter = btn.dataset.wf;
+        renderWiring();
+      });
+    });
+
+    const zoomBox = document.getElementById('masterWiringCanvas');
+    if (zoomBox) {
+      zoomBox.addEventListener('click', () => {
+        photoModalTitle.textContent = 'Master ESP32 Wiring Diagram (All 5 Subsystems)';
+        photoModalImg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(masterSvg);
+        photoModalNote.textContent = 'Pinch or zoom to inspect exact ESP32 #1 & #2 GPIO pins and power rails.';
+        photoModalPrice.textContent = '2-ESP32 Hub';
+        photoModal.classList.remove('hidden');
+      });
+    }
+  }
+
   function renderAll() {
     if (!appState) return;
     renderHome();
     if (currentView === 'member') renderMemberDetail();
     if (currentView === 'blueprint') renderBlueprint();
     if (currentView === 'model3d') renderModel3d();
+    if (currentView === 'wiring') renderWiring();
     if (currentView === 'deadlines') renderDeadlines();
     if (!allBuyModal.classList.contains('hidden')) renderAllBuyModal();
   }
@@ -3824,6 +4050,7 @@
   navHome.addEventListener('click', () => setView('home'));
   navBlueprint.addEventListener('click', () => setView('blueprint'));
   navModel3d.addEventListener('click', () => setView('model3d'));
+  navWiring.addEventListener('click', () => setView('wiring'));
   navDeadlines.addEventListener('click', () => setView('deadlines'));
 
   btnModelFull.addEventListener('click', () => {
@@ -3965,7 +4192,7 @@
       const savedView = localStorage.getItem('smarthome_view') || 'blueprint';
       if (savedView === 'member' && activeMemberId && appState.members.some(m => m.id === activeMemberId)) {
         setView('member', activeMemberId);
-      } else if (['blueprint', 'model3d', 'home', 'deadlines'].includes(savedView)) {
+      } else if (['blueprint', 'model3d', 'wiring', 'home', 'deadlines'].includes(savedView)) {
         setView(savedView);
       } else {
         setView('blueprint');

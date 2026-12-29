@@ -2775,3 +2775,16 @@ input:focus, select:focus {
 .m3d-pulse {
   animation: m3dPulseAnim 0.7s ease-in-out infinite;
 }
+
+/* Keep 6 bottom-nav tabs clean & readable on narrow mobile screens */
+@media (max-width: 520px) {
+  .bottom-nav {
+    gap: 2px;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .nav-item {
+    padding: 6px 4px;
+    font-size: 0.64rem;
+  }
+}
